@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------
+# Secrets and local state: never commit any of these.
+# Runtime data lives outside the repo by default (%LOCALAPPDATA%\jku-hub
+# or $XDG_DATA_HOME/jku-hub); these patterns are a second line of defence.
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+secrets/
+data/
+*.key
+*.pem
+*.fernet
+*.har
+*.har.gz
+storage_state*.json
+*.session
+cookies*.json
+*.cookies
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+raw/
+recon-out/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+.next/
+.svelte-kit/
+frontend/build/
+*.tsbuildinfo
+
+# Playwright
+playwright-report/
+test-results/
+.playwright/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
