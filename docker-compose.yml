@@ -1,0 +1,26 @@
+# JKU Hub with plain Docker, reachable only from this machine at http://127.0.0.1:8321.
+# For a server with a domain and HTTPS, see docs/deploy.md (Coolify).
+#
+# First start: create secrets/master.key with `jku-hub new-master-key`, then see docs/deploy.md.
+services:
+  jku-hub:
+    build: .
+    ports:
+      - "127.0.0.1:8321:8321"
+    environment:
+      JKU_HUB_ALLOWED_HOSTS: '["127.0.0.1", "localhost"]'
+      JKU_HUB_SECURE_COOKIE: "false" # plain http on this machine only
+    volumes:
+      - jku-hub-data:/data
+    secrets:
+      - jku_hub_master_key
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  jku-hub-data:
+
+secrets:
+  jku_hub_master_key:
+    file: ./secrets/master.key

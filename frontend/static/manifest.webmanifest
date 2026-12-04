@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "JKU Hub",
+  "short_name": "JKU Hub",
+  "description": "Timetable, deadlines, grades and more from KUSSS, myJKU and Moodle, kept on this computer.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f7",
+  "theme_color": "#0d6573",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

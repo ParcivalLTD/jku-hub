@@ -1,0 +1,192 @@
+[
+ {
+  "studentAssignmentCourse": {
+   "course": {
+    "appointments": [],
+    "courseClass": {
+     "courseClassId": 40001,
+     "courseClassType": "VL",
+     "shortName": "Kurz VL",
+     "name": "Typbeschreibung VL",
+     "isInGlobalWhitelist": false,
+     "ects": 3.0,
+     "hoursPerWeek": 2.5,
+     "tags": []
+    },
+    "courseClassVariant": {
+     "shortForm": "123ERFALGV30",
+     "title": "Erfundene  Algebra"
+    },
+    "courseNr": "123456",
+    "headTeachers": [
+     {
+      "firstName": "Erika",
+      "lastName": "Beispiel"
+     },
+     {
+      "firstName": "Max",
+      "lastName": "Muster-Erfunden"
+     }
+    ],
+    "assistantTeachers": [],
+    "subtitle": "Gruppe 1",
+    "termId": "2030W",
+    "url": "",
+    "evalStatus": null
+   },
+   "language": null,
+   "courseRhythm": null,
+   "infos": null,
+   "infoLink": null,
+   "email": null,
+   "organisationalHint": null
+  },
+  "instituteName": null,
+  "moodleUrl": "https://moodle.jku.at/course/view.php?id=90001",
+  "unregisterDeadline": null,
+  "kusssActionAssignmentResults": null,
+  "unregistrationPossibleIndicator": null,
+  "studienhandbuchUrl": null,
+  "mandatorySteopCourse": false,
+  "kusssActionSteopInfo": null,
+  "evalStatus": {
+   "participated": false,
+   "begin": "2031-01-10T00:00:00",
+   "end": "2031-01-31T00:00:00",
+   "status": "INACTIVE"
+  },
+  "messages": [],
+  "schedule": [],
+  "urls": [],
+  "files": [],
+  "issues": [],
+  "repetitionEvaluatorIssues": [],
+  "studyPartDesc": null,
+  "examAction": false,
+  "assigned": true
+ },
+ {
+  "studentAssignmentCourse": {
+   "course": {
+    "appointments": [],
+    "courseClass": {
+     "courseClassId": 40001,
+     "courseClassType": "UE",
+     "shortName": "Kurz UE",
+     "name": "Typbeschreibung UE",
+     "isInGlobalWhitelist": false,
+     "ects": 1.5,
+     "hoursPerWeek": 1.0,
+     "tags": []
+    },
+    "courseClassVariant": {
+     "shortForm": "123ERFALGU30",
+     "title": "Erfundene Algebra"
+    },
+    "courseNr": "12345a",
+    "headTeachers": [
+     {
+      "firstName": "Erika",
+      "lastName": "Beispiel"
+     }
+    ],
+    "assistantTeachers": [
+     {
+      "firstName": "Tina",
+      "lastName": "Tutorin"
+     }
+    ],
+    "subtitle": null,
+    "termId": "2030W",
+    "url": "",
+    "evalStatus": null
+   },
+   "language": null,
+   "courseRhythm": null,
+   "infos": null,
+   "infoLink": null,
+   "email": null,
+   "organisationalHint": null
+  },
+  "instituteName": null,
+  "moodleUrl": null,
+  "unregisterDeadline": null,
+  "kusssActionAssignmentResults": null,
+  "unregistrationPossibleIndicator": null,
+  "studienhandbuchUrl": null,
+  "mandatorySteopCourse": false,
+  "kusssActionSteopInfo": null,
+  "evalStatus": {
+   "participated": false,
+   "begin": "2031-01-10T00:00:00",
+   "end": "2031-01-31T00:00:00",
+   "status": "INACTIVE"
+  },
+  "messages": [],
+  "schedule": [],
+  "urls": [],
+  "files": [],
+  "issues": [],
+  "repetitionEvaluatorIssues": [],
+  "studyPartDesc": null,
+  "examAction": false,
+  "assigned": true
+ },
+ {
+  "studentAssignmentCourse": {
+   "course": {
+    "appointments": [],
+    "courseClass": {
+     "courseClassId": 40001,
+     "courseClassType": "KV",
+     "shortName": "Kurz KV",
+     "name": "Typbeschreibung KV",
+     "isInGlobalWhitelist": false,
+     "ects": 4,
+     "hoursPerWeek": null,
+     "tags": []
+    },
+    "courseClassVariant": {
+     "shortForm": "",
+     "title": "Ausgedachte Systeme"
+    },
+    "courseNr": "987654",
+    "headTeachers": [],
+    "assistantTeachers": [],
+    "subtitle": null,
+    "termId": "2030W",
+    "url": "",
+    "evalStatus": null
+   },
+   "language": null,
+   "courseRhythm": null,
+   "infos": null,
+   "infoLink": null,
+   "email": null,
+   "organisationalHint": null
+  },
+  "instituteName": null,
+  "moodleUrl": "https://moodle.example.org/course/view.php?id=90002",
+  "unregisterDeadline": null,
+  "kusssActionAssignmentResults": null,
+  "unregistrationPossibleIndicator": null,
+  "studienhandbuchUrl": null,
+  "mandatorySteopCourse": false,
+  "kusssActionSteopInfo": null,
+  "evalStatus": {
+   "participated": false,
+   "begin": "2031-01-10T00:00:00",
+   "end": "2031-01-31T00:00:00",
+   "status": "INACTIVE"
+  },
+  "messages": [],
+  "schedule": [],
+  "urls": [],
+  "files": [],
+  "issues": [],
+  "repetitionEvaluatorIssues": [],
+  "studyPartDesc": null,
+  "examAction": false,
+  "assigned": true
+ }
+]

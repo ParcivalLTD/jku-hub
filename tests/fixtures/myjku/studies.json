@@ -1,0 +1,94 @@
+[
+ {
+  "studyDesc": {
+   "groupCode": "099",
+   "shortDesc": "Erfunden",
+   "longDesc": "Lange Beschreibung",
+   "typeDesc": "Bachelorstudium",
+   "inscriptionState": "ENDED",
+   "inscriptionNr": 7777777,
+   "descriptiveCode": null,
+   "steopCompleted": false,
+   "studyBegin": "2028-10-01",
+   "studyEnd": "2029-09-30",
+   "universityDetails": {
+    "code": "X",
+    "title": "Erfundene Universität"
+   },
+   "studyId": "6666666",
+   "studyHints": []
+  },
+  "studyPartOptions": [
+   {
+    "repetitionEvaluatorIssues": null,
+    "selectable": true,
+    "isPreferredStudyPartOption": true,
+    "studyPartDesc": {
+     "studyPartId": 9700,
+     "studyPartCode": "900",
+     "studyPartTerm": "2028W",
+     "studyPartTitle": "Altes Fantasiestudium",
+     "kusssActionSteopInfo": "https://www.example.org/steop",
+     "steopTerm": "2028W",
+     "studyPartShortDesc": ""
+    },
+    "studyHints": [],
+    "curriculumId": 4700
+   }
+  ]
+ },
+ {
+  "studyDesc": {
+   "groupCode": "099",
+   "shortDesc": "Erfunden",
+   "longDesc": "Lange Beschreibung",
+   "typeDesc": "Bachelorstudium",
+   "inscriptionState": "ENROLLED",
+   "inscriptionNr": 7777777,
+   "descriptiveCode": null,
+   "steopCompleted": true,
+   "studyBegin": "2028-10-01",
+   "studyEnd": null,
+   "universityDetails": {
+    "code": "X",
+    "title": "Erfundene Universität"
+   },
+   "studyId": "6666666",
+   "studyHints": []
+  },
+  "studyPartOptions": [
+   {
+    "repetitionEvaluatorIssues": null,
+    "selectable": true,
+    "isPreferredStudyPartOption": false,
+    "studyPartDesc": {
+     "studyPartId": 9710,
+     "studyPartCode": "901",
+     "studyPartTerm": "2029W",
+     "studyPartTitle": "Erfundene Studien",
+     "kusssActionSteopInfo": "https://www.example.org/steop",
+     "steopTerm": "2028W",
+     "studyPartShortDesc": ""
+    },
+    "studyHints": [],
+    "curriculumId": 4710
+   },
+   {
+    "repetitionEvaluatorIssues": null,
+    "selectable": true,
+    "isPreferredStudyPartOption": true,
+    "studyPartDesc": {
+     "studyPartId": 9711,
+     "studyPartCode": "902",
+     "studyPartTerm": "2030W",
+     "studyPartTitle": "Erfundene  Studien",
+     "kusssActionSteopInfo": "https://www.example.org/steop",
+     "steopTerm": "2028W",
+     "studyPartShortDesc": ""
+    },
+    "studyHints": [],
+    "curriculumId": 4711
+   }
+  ]
+ }
+]

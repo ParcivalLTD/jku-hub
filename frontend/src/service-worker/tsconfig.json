@@ -1,0 +1,14 @@
+{
+  "extends": "$app/tsconfig/service-worker",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "types": ["$app/types"]
+  },
+  "include": ["./*.ts", "../lib/sw.ts", "../lib/offline.ts"]
+}

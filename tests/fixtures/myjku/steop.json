@@ -1,0 +1,113 @@
+{
+ "steopState": "ACTIVE",
+ "steops": [
+  {
+   "curriculumId": 4711,
+   "studyPartTitle": "Erfundene Studien",
+   "steopNimbusType": "ERF",
+   "steopVersion": "2030W",
+   "steopGroups": [
+    {
+     "steopGroupType": "MANDATORY",
+     "courseClasses": [
+      {
+       "courseClassId": 40001,
+       "courseClassType": "VL",
+       "shortName": "Kurz VL",
+       "name": "Typbeschreibung VL",
+       "isInGlobalWhitelist": false,
+       "ects": 3.0,
+       "hoursPerWeek": 2.0,
+       "tags": [
+        "STEOP"
+       ]
+      }
+     ],
+     "subjects": [],
+     "requiredEcts": 3.0,
+     "requiredGrades": null,
+     "completedEcts": 3.0,
+     "completedGrades": null,
+     "ruleId": null,
+     "subSteopGroups": []
+    },
+    {
+     "steopGroupType": "POOL",
+     "courseClasses": [
+      {
+       "courseClassId": 40001,
+       "courseClassType": "VL",
+       "shortName": "Kurz VL",
+       "name": "Typbeschreibung VL",
+       "isInGlobalWhitelist": false,
+       "ects": 3.0,
+       "hoursPerWeek": 2.0,
+       "tags": [
+        "STEOP"
+       ]
+      }
+     ],
+     "subjects": [],
+     "requiredEcts": 7.5,
+     "requiredGrades": null,
+     "completedEcts": 4.5,
+     "completedGrades": null,
+     "ruleId": null,
+     "subSteopGroups": []
+    },
+    {
+     "steopGroupType": "OPEN",
+     "courseClasses": [
+      {
+       "courseClassId": 40001,
+       "courseClassType": "VL",
+       "shortName": "Kurz VL",
+       "name": "Typbeschreibung VL",
+       "isInGlobalWhitelist": false,
+       "ects": 3.0,
+       "hoursPerWeek": 2.0,
+       "tags": [
+        "STEOP"
+       ]
+      }
+     ],
+     "subjects": [],
+     "requiredEcts": 2,
+     "requiredGrades": null,
+     "completedEcts": null,
+     "completedGrades": null,
+     "ruleId": null,
+     "subSteopGroups": []
+    },
+    {
+     "steopGroupType": "GRADES",
+     "courseClasses": [
+      {
+       "courseClassId": 40001,
+       "courseClassType": "VL",
+       "shortName": "Kurz VL",
+       "name": "Typbeschreibung VL",
+       "isInGlobalWhitelist": false,
+       "ects": 3.0,
+       "hoursPerWeek": 2.0,
+       "tags": [
+        "STEOP"
+       ]
+      }
+     ],
+     "subjects": [],
+     "requiredEcts": null,
+     "requiredGrades": null,
+     "completedEcts": null,
+     "completedGrades": null,
+     "ruleId": null,
+     "subSteopGroups": []
+    }
+   ],
+   "upcomingSteopVersion": null,
+   "upcomingSteopGroups": null,
+   "upcomingSteopGroupStartDate": null,
+   "studentRelevantSteopVersion": "2030W"
+  }
+ ]
+}

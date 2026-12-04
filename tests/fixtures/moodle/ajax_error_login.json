@@ -1,0 +1,11 @@
+[
+ {
+  "error": true,
+  "exception": {
+   "message": "Erfundene Fehlermeldung mit Geheimnis FakeKey123",
+   "errorcode": "servicerequireslogin",
+   "link": "https://moodle.example.org/?sesskey=FakeKey123",
+   "moreinfourl": "https://moodle.example.org/docs/error"
+  }
+ }
+]

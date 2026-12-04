@@ -1,0 +1,88 @@
+[
+ {
+  "termId": "2031S",
+  "availabilityPeriod": {
+   "startDate": "2031-03-01",
+   "endDate": "2031-09-11"
+  },
+  "semesterPeriod": {
+   "startDate": "2031-03-02",
+   "endDate": "2031-09-12"
+  },
+  "extendedSemesterPeriod": {
+   "startDate": "2031-03-03",
+   "endDate": "2031-09-13"
+  },
+  "admissionsPeriod": {
+   "startDate": "2031-03-04",
+   "endDate": "2031-09-14"
+  },
+  "normalPaymentPeriod": {
+   "startDate": "2031-03-05",
+   "endDate": "2031-09-15"
+  },
+  "coursesPeriod": {
+   "startDate": "2031-03-06",
+   "endDate": "2031-09-16"
+  },
+  "coursesAllocationPeriod": {
+   "startDate": "2031-03-07",
+   "endDate": "2031-09-17"
+  },
+  "mainRegistrationPeriod": {
+   "startDate": "2031-03-08",
+   "endDate": "2031-09-18"
+  },
+  "studentStandardTermPeriod": {
+   "startDate": "2031-03-09",
+   "endDate": "2031-09-19"
+  },
+  "studentAndGuestAvailabilityPeriod": {
+   "startDate": "2031-03-10",
+   "endDate": "2031-09-20"
+  }
+ },
+ {
+  "termId": "2030W",
+  "availabilityPeriod": {
+   "startDate": "2030-10-01",
+   "endDate": "2031-02-11"
+  },
+  "semesterPeriod": {
+   "startDate": "2030-10-02",
+   "endDate": "2031-02-12"
+  },
+  "extendedSemesterPeriod": {
+   "startDate": "2030-10-03",
+   "endDate": "2031-02-13"
+  },
+  "admissionsPeriod": {
+   "startDate": "2030-10-04",
+   "endDate": "2031-02-14"
+  },
+  "normalPaymentPeriod": {
+   "startDate": "2030-10-05",
+   "endDate": "2031-02-15"
+  },
+  "coursesPeriod": {
+   "startDate": "2030-10-06",
+   "endDate": "2031-02-16"
+  },
+  "coursesAllocationPeriod": {
+   "startDate": "2030-10-07",
+   "endDate": "2031-02-17"
+  },
+  "mainRegistrationPeriod": {
+   "startDate": "2030-10-08",
+   "endDate": "2031-02-18"
+  },
+  "studentStandardTermPeriod": {
+   "startDate": "2030-10-09",
+   "endDate": "2031-02-19"
+  },
+  "studentAndGuestAvailabilityPeriod": {
+   "startDate": "2030-10-10",
+   "endDate": "2031-02-20"
+  }
+ }
+]

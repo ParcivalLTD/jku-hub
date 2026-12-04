@@ -1,0 +1,16 @@
+.git
+.venv
+.env
+.env.*
+secrets
+data
+**/node_modules
+**/__pycache__
+**/.svelte-kit
+frontend/build
+frontend/dev
+tests
+docs
+*.har
+*.fernet
+*.sqlite3*

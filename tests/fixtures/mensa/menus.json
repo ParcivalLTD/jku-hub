@@ -1,0 +1,164 @@
+[
+  {
+    "restaurant": {
+      "id": 901,
+      "name": "Testmensa <b>Nord</b> &amp; Bar",
+      "street": "Beispielgasse",
+      "streetNr": "1",
+      "postalCode": "4040",
+      "city": "Testdorf",
+      "phoneNr": "+43 000 000",
+      "email": "mensa@example.invalid",
+      "imageUrl": "https://example.invalid/a.jpg",
+      "homePageLink": "https://example.invalid/",
+      "toGo": false,
+      "toGoInfo": null,
+      "preOrdering": false,
+      "menuOpeningTimesDe": "Mo-Fr 11:00-14:00",
+      "menuOpeningTimesEn": "Mon-Fri 11:00-14:00",
+      "preOrderingInfo": null,
+      "openingHours": []
+    },
+    "menuTypes": [],
+    "menu": {
+      "id": 5001,
+      "active": true,
+      "restaurantMenuGroups": [
+        {
+          "id": 7001,
+          "name": "Menü\u0007 <i>eins</i>",
+          "sortOrder": 1.0,
+          "dishes": [
+            {
+              "id": 8001,
+              "name": "Gulaschsuppe <b>scharf</b>\u0001",
+              "type": "VEGETARIAN",
+              "category": "STARTER",
+              "sortOrder": 1.0,
+              "sides": "Brot &amp; Butter",
+              "kosher": false,
+              "halal": false,
+              "alternative": null,
+              "prices": [
+                {"id": 1, "price": 4.5, "description": "Studierende", "sortOrder": 1.0},
+                {"id": 2, "price": 5.9, "description": null, "sortOrder": 2.0}
+              ],
+              "allergens": [{"shortName": "A", "name": "Gluten"}, "G"],
+              "menu": null,
+              "restaurantMenu": null,
+              "dishTemplateId": 1
+            },
+            {
+              "id": 8002,
+              "name": "   Kürbisrisotto\n\n mit   Salbei  ",
+              "type": "VEGAN",
+              "category": "MAIN_COURSE",
+              "sortOrder": 2.0,
+              "sides": null,
+              "kosher": false,
+              "halal": true,
+              "alternative": null,
+              "prices": [
+                {"id": 3, "price": 3.2, "description": null, "sortOrder": 1.0}
+              ],
+              "allergens": [],
+              "menu": null,
+              "restaurantMenu": null,
+              "dishTemplateId": 2
+            }
+          ]
+        },
+        {
+          "id": 7002,
+          "name": "Leer",
+          "sortOrder": 2.0,
+          "dishes": []
+        }
+      ]
+    },
+    "closedReason": null
+  },
+  {
+    "restaurant": {
+      "id": 902,
+      "name": "Testkantine Süd",
+      "street": "Musterweg",
+      "streetNr": "2",
+      "postalCode": "4041",
+      "city": "Testdorf",
+      "phoneNr": "+43 000 001",
+      "email": "sued@example.invalid",
+      "imageUrl": "https://example.invalid/b.jpg",
+      "homePageLink": "https://example.invalid/sued",
+      "toGo": true,
+      "toGoInfo": null,
+      "preOrdering": false,
+      "menuOpeningTimesDe": null,
+      "menuOpeningTimesEn": null,
+      "preOrderingInfo": null,
+      "openingHours": []
+    },
+    "menuTypes": [
+      {
+        "menuTypeName": "Wochenkarte <u>A</u>",
+        "menu": {
+          "id": 6001,
+          "sortOrder": 1.0,
+          "prices": [],
+          "description": null,
+          "menuTypeName": "Wochenkarte A",
+          "date": null,
+          "menuTypeId": 61,
+          "priceRequirement": "ANY",
+          "groupedDishes": {
+            "STARTER": [
+              {
+                "id": 9001,
+                "name": "Erbsensuppe &lt;3",
+                "type": "VEGETARIAN",
+                "category": "STARTER",
+                "sortOrder": 1.0,
+                "sides": null,
+                "kosher": false,
+                "halal": false,
+                "alternative": null,
+                "prices": [],
+                "allergens": [],
+                "menu": null,
+                "restaurantMenu": null,
+                "dishTemplateId": 3
+              }
+            ],
+            "MAIN_COURSE": [
+              {
+                "id": 9002,
+                "name": "Käsespätzle",
+                "type": "VEGETARIAN",
+                "category": "MAIN_COURSE",
+                "sortOrder": 2.0,
+                "sides": "Salat",
+                "kosher": false,
+                "halal": false,
+                "alternative": null,
+                "prices": [
+                  {"id": 4, "price": 6.0, "description": "Mitarbeiter:innen", "sortOrder": 1.0}
+                ],
+                "allergens": [{"shortName": "A"}],
+                "menu": null,
+                "restaurantMenu": null,
+                "dishTemplateId": 4
+              }
+            ],
+            "DESSERT": []
+          }
+        }
+      }
+    ],
+    "menu": {
+      "id": 5002,
+      "active": true,
+      "restaurantMenuGroups": []
+    },
+    "closedReason": "Betriebsurlaub &lt;bis 3. Jänner&gt;"
+  }
+]

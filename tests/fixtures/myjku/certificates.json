@@ -1,0 +1,223 @@
+{
+ "certificates": {
+  "2031S": [
+   {
+    "uniqueId": "cert-0001",
+    "type": "COURSE_CERTIFICATE",
+    "certId": 501,
+    "examDate": "2031-07-01",
+    "studyPartShortDesc": "ERF",
+    "studyPartLongDesc": "Erfundene Studien",
+    "studyTypeDesc": "Bachelorstudium",
+    "curriculumId": 4711,
+    "grade": {
+     "shortForm": "2",
+     "description": "gut",
+     "positive": true,
+     "numeric": true,
+     "gpaRelevant": true,
+     "gpaValue": 2,
+     "generalCategory": false
+    },
+    "ects": 3.0,
+    "hoursPerWeek": 2.0,
+    "subject": null,
+    "steopInterim": false,
+    "steopInterimInfoUrl": null,
+    "extInfo": null,
+    "course": {
+     "appointments": [],
+     "courseClass": {
+      "courseClassId": 40001,
+      "courseClassType": "VL",
+      "shortName": "Kurz VL",
+      "name": "Typbeschreibung VL",
+      "isInGlobalWhitelist": false,
+      "ects": 9.0,
+      "hoursPerWeek": 2.0,
+      "tags": []
+     },
+     "courseClassVariant": {
+      "shortForm": "123ERFALGV31",
+      "title": "Erfundene  Algebra"
+     },
+     "courseNr": "123456",
+     "headTeachers": [],
+     "assistantTeachers": [],
+     "subtitle": "Gruppe 1",
+     "termId": "2031S",
+     "url": "",
+     "evalStatus": null
+    }
+   },
+   {
+    "uniqueId": "cert-0002",
+    "type": "COURSE_CERTIFICATE",
+    "certId": 502,
+    "examDate": "2031-06-15",
+    "studyPartShortDesc": "ERF",
+    "studyPartLongDesc": "Erfundene Studien",
+    "studyTypeDesc": "Bachelorstudium",
+    "curriculumId": 4711,
+    "grade": {
+     "shortForm": "5",
+     "description": "nicht genügend",
+     "positive": false,
+     "numeric": true,
+     "gpaRelevant": true,
+     "gpaValue": 5,
+     "generalCategory": false
+    },
+    "ects": 1.5,
+    "hoursPerWeek": 2.0,
+    "subject": null,
+    "steopInterim": false,
+    "steopInterimInfoUrl": null,
+    "extInfo": null,
+    "course": {
+     "appointments": [],
+     "courseClass": {
+      "courseClassId": 40001,
+      "courseClassType": "UE",
+      "shortName": "Kurz UE",
+      "name": "Typbeschreibung UE",
+      "isInGlobalWhitelist": false,
+      "ects": 9.0,
+      "hoursPerWeek": 2.0,
+      "tags": []
+     },
+     "courseClassVariant": {
+      "shortForm": "123ERFALGU31",
+      "title": "Erfundene Algebra"
+     },
+     "courseNr": "12345a",
+     "headTeachers": [],
+     "assistantTeachers": [],
+     "subtitle": null,
+     "termId": "2031S",
+     "url": "",
+     "evalStatus": null
+    }
+   }
+  ],
+  "2030W": [
+   {
+    "uniqueId": "cert-0003",
+    "type": "COURSE_CERTIFICATE",
+    "certId": 503,
+    "examDate": "2031-01-31",
+    "studyPartShortDesc": "ERF",
+    "studyPartLongDesc": "Erfundene Studien",
+    "studyTypeDesc": "Bachelorstudium",
+    "curriculumId": 4711,
+    "grade": {
+     "shortForm": "T",
+     "description": "mit Erfolg teilgenommen",
+     "positive": true,
+     "numeric": false,
+     "gpaRelevant": false,
+     "gpaValue": 0,
+     "generalCategory": false
+    },
+    "ects": 3,
+    "hoursPerWeek": 2.0,
+    "subject": null,
+    "steopInterim": false,
+    "steopInterimInfoUrl": null,
+    "extInfo": null,
+    "course": {
+     "appointments": [],
+     "courseClass": {
+      "courseClassId": 40001,
+      "courseClassType": "KV",
+      "shortName": "Kurz KV",
+      "name": "Typbeschreibung KV",
+      "isInGlobalWhitelist": false,
+      "ects": 9.0,
+      "hoursPerWeek": 2.0,
+      "tags": []
+     },
+     "courseClassVariant": {
+      "shortForm": "987AUSSYSK30",
+      "title": "Ausgedachte Systeme"
+     },
+     "courseNr": "987654",
+     "headTeachers": [],
+     "assistantTeachers": [],
+     "subtitle": null,
+     "termId": "2030W",
+     "url": "",
+     "evalStatus": null
+    }
+   },
+   {
+    "uniqueId": "cert-0004",
+    "type": "RECOGNIZED_COURSE_CERTIFICATE",
+    "certId": 504,
+    "examDate": "2030-11-05",
+    "studyPartShortDesc": "ERF",
+    "studyPartLongDesc": "Erfundene Studien",
+    "studyTypeDesc": "Bachelorstudium",
+    "curriculumId": 4711,
+    "grade": {
+     "shortForm": "1",
+     "description": "sehr gut",
+     "positive": true,
+     "numeric": true,
+     "gpaRelevant": false,
+     "gpaValue": null,
+     "generalCategory": false
+    },
+    "ects": 4.5,
+    "hoursPerWeek": 2.0,
+    "subject": null,
+    "steopInterim": false,
+    "steopInterimInfoUrl": null,
+    "extInfo": null,
+    "course": {
+     "appointments": [],
+     "courseClass": {
+      "courseClassId": 40001,
+      "courseClassType": "VL",
+      "shortName": "Kurz VL",
+      "name": "Typbeschreibung VL",
+      "isInGlobalWhitelist": false,
+      "ects": 9.0,
+      "hoursPerWeek": 2.0,
+      "tags": []
+     },
+     "courseClassVariant": {
+      "shortForm": "",
+      "title": "Anerkanntes Fantasiefach"
+     },
+     "courseNr": "",
+     "headTeachers": [],
+     "assistantTeachers": [],
+     "subtitle": null,
+     "termId": null,
+     "url": "",
+     "evalStatus": null
+    }
+   }
+  ]
+ },
+ "gradeStats": {
+  "gpa": 3.5,
+  "numericGrades": [
+   {
+    "gradeName": "gut",
+    "gradeCount": 1
+   },
+   {
+    "gradeName": "nicht genügend",
+    "gradeCount": 1
+   }
+  ],
+  "nonNumericGrades": [
+   {
+    "gradeName": "mit Erfolg teilgenommen",
+    "gradeCount": 1
+   }
+  ]
+ }
+}
