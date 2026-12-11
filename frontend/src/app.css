@@ -408,6 +408,114 @@
   .hatched {
     background-image: repeating-linear-gradient(135deg, transparent 0 9px, var(--c-line) 9px 10px);
   }
+
+  /* -- Shared page parts of the redesign. Pages use these instead of their own variants. -- */
+
+  /* A page's title, in Apple's large-title style. */
+  .large-title {
+    font-size: 2.125rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* A section's small heading above a group or a card. */
+  .section-label {
+    padding-inline: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-soft);
+  }
+
+  /* An inset grouped list: a .card holding rows, separated by hairlines that start after the
+     row's leading mark. Use on a <ul>/<ol> (or a div) with .grouped-row children. */
+  .grouped {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .grouped-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+
+    & + &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: var(--row-inset, 1rem);
+      border-top: 1px solid var(--c-line);
+    }
+  }
+
+  /* A row that leads somewhere: the whole row is the link or button. */
+  a.grouped-row,
+  button.grouped-row {
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--c-sunken);
+    }
+  }
+
+  /* A segmented control: a .glass track of buttons or labelled radios; the chosen segment has
+     aria-pressed="true", aria-current, or a checked radio inside it. */
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 13px;
+
+    & > * {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.125rem;
+      padding: 0 1rem;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--c-soft);
+      white-space: nowrap;
+    }
+
+    & > [aria-pressed='true'],
+    & > [aria-current],
+    & > :has(input:checked) {
+      font-weight: 600;
+      color: var(--c-ink);
+      background: var(--c-card);
+      box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+    }
+
+    & > :has(input:focus-visible) {
+      outline: 2px solid var(--c-accent);
+      outline-offset: 1px;
+    }
+  }
+}
+
+/* Room the floating tab bar takes at the bottom of a phone-width screen. The shell sets the
+   bar; pages and fixed composers keep this much space free below them. */
+:root {
+  --tabbar-space: 0px;
+}
+
+@media (width < 64rem) {
+  :root {
+    --tabbar-space: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
