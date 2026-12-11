@@ -61,36 +61,32 @@
 
 <svelte:head><title>Week {isoWeek(monday)} · JKU Hub</title></svelte:head>
 
-<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-  <h1 class="text-xl font-semibold">
+<header class="mb-6">
+  <h1 class="large-title">
     Week {isoWeek(monday)}
-    <span class="ml-1 text-base font-normal whitespace-nowrap text-soft">
+    <span class="mt-1 block text-[0.9375rem] font-normal tracking-normal text-soft">
       {formatWeekSpan(monday)}
     </span>
   </h1>
-  <nav class="flex gap-1.5 sm:ml-auto" aria-label="Choose week">
-    <a class="btn px-2" href={resolve(`/(app)/week?start=${addDays(monday, -7)}`)}>
+  <nav class="week-nav segmented glass mt-3" aria-label="Choose week">
+    <a href={resolve(`/(app)/week?start=${addDays(monday, -7)}`)}>
       <Icon name="left" /><span class="sr-only">Previous week</span>
     </a>
-    <a
-      class="btn"
-      href={resolve('/(app)/week')}
-      aria-current={monday === thisMonday ? 'date' : undefined}
-    >
+    <a href={resolve('/(app)/week')} aria-current={monday === thisMonday ? 'date' : undefined}>
       This week
     </a>
-    <a class="btn px-2" href={resolve(`/(app)/week?start=${addDays(monday, 7)}`)}>
+    <a href={resolve(`/(app)/week?start=${addDays(monday, 7)}`)}>
       <Icon name="right" /><span class="sr-only">Next week</span>
     </a>
   </nav>
-</div>
+</header>
 
 {#if badStart}
-  <p class="mb-3 text-sm text-soft">“{requested}” is not a date, so this week is shown.</p>
+  <p class="mb-4 text-sm text-soft">“{requested}” is not a date, so this week is shown.</p>
 {/if}
 
 {#if resource.error}
-  <div class="mb-3">
+  <div class="mb-4">
     <ErrorNotice
       title={data ? 'Could not refresh.' : 'Could not load this week.'}
       message={resource.error}
@@ -102,42 +98,44 @@
 {/if}
 
 {#if data}
-  <div aria-busy={resource.pending}>
+  <div class="space-y-6" aria-busy={resource.pending}>
     {#if isEmpty}
-      <p class="mb-3 text-soft">No events this week.</p>
+      <p class="text-soft">No events this week.</p>
     {/if}
 
-    <div class="hidden md:block">
+    <div class="rise-children hidden md:block">
       <WeekGrid days={data.days} onselect={select} />
     </div>
 
-    <div class="space-y-4 md:hidden">
-      {#each data.days as day (day.date)}
+    <div class="space-y-6 md:hidden">
+      {#each data.days as day, i (day.date)}
         <section aria-labelledby="day-{day.date}">
           <h2
             id="day-{day.date}"
-            class={['mb-1 font-semibold', day.date === clock.today && 'text-accent']}
+            class={['section-label mb-2', day.date === clock.today && 'text-accent']}
           >
             {formatDay(day.date, clock.today, 'long')}
-            {#if day.date === clock.today}<span class="text-sm">Today</span>{/if}
+            {#if day.date === clock.today}<span class="normal-case">Today</span>{/if}
           </h2>
           {#if day.events.length > 0}
-            <ul class="card divide-y divide-line overflow-hidden">
+            <ul class="card grouped rise" style:--rise-delay="{Math.min(i, 4) * 50}ms">
               {#each day.events as event (event.id)}<EventRow {event} />{/each}
             </ul>
           {:else}
-            <p class="text-sm text-faint">No events</p>
+            <p class="px-4 text-sm text-soft">No events</p>
           {/if}
         </section>
       {/each}
     </div>
 
-    <section class="mt-5" aria-labelledby="changes">
-      <h2 id="changes" class="mb-1.5 font-semibold">Changes to this week</h2>
-      <div class="card">
+    <section aria-labelledby="changes">
+      <h2 id="changes" class="section-label mb-2">Changes to this week</h2>
+      <div class="card rise overflow-hidden" style:--rise-delay="50ms">
         {#if data.changes.length > 0}
-          <ul class="divide-y divide-line">
-            {#each data.changes as change (change.id)}<ChangeItem {change} />{/each}
+          <ul class="grouped">
+            {#each data.changes as change (change.id)}
+              <ChangeItem {change} class="grouped-row" />
+            {/each}
           </ul>
         {:else}
           <p class="px-4 py-3 text-soft">No recent changes.</p>
@@ -150,3 +148,22 @@
 {/if}
 
 <EventDialog event={selected} onclose={() => (selected = null)} />
+
+<style>
+  .week-nav > a {
+    min-width: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  .week-nav > a:hover:not([aria-current]) {
+    color: var(--c-ink);
+    background: var(--c-sunken);
+  }
+
+  /* Fingers need 44px. */
+  @media (pointer: coarse) {
+    .week-nav > a {
+      min-height: 2.75rem;
+    }
+  }
+</style>

@@ -216,18 +216,18 @@
   </li>
 {/snippet}
 
-<div class="mb-3 flex flex-wrap items-baseline gap-x-3">
-  <h1 class="text-xl font-semibold">Planner</h1>
+<div class="mb-6">
+  <h1 class="large-title">Planner</h1>
   {#if data?.programme}
-    <p class="wrap-anywhere text-soft">
+    <p class="text-[0.9375rem] wrap-anywhere text-soft">
       {data.programme}
       {#if data.version}<span class="text-faint">· Studienplan {data.version}</span>{/if}
     </p>
   {/if}
 </div>
 
-<div class="mb-4 flex gap-2.5 rounded-lg border border-line bg-accent-wash px-3 py-2 text-sm">
-  <span class="pt-0.5 text-accent"><Icon name="info" size="1.1rem" /></span>
+<div class="notice notice-accent mb-6">
+  <span class="notice-icon pt-0.5"><Icon name="info" /></span>
   <p>
     <strong class="font-semibold">{LOCAL_PLAN}</strong>
     It registers you for nothing. {OFFER_UNKNOWN} Check KUSSS for what is actually offered.
@@ -263,10 +263,10 @@
       </p>
     </div>
   {:else}
-    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <section aria-labelledby="modules">
-        <div class="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 id="modules" class="font-semibold">Modules</h2>
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <section aria-labelledby="modules" class="card widget rise">
+        <div class="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 id="modules" class="eyebrow mb-2.5"><Icon name="calendar" />Modules</h2>
           <p class="flex items-center gap-3 text-xs text-soft" aria-hidden="true">
             <span class="inline-flex items-center gap-1">
               <span class="inline-block h-2.5 w-4 rounded-sm bg-accent"></span>done
@@ -277,10 +277,10 @@
             </span>
           </p>
         </div>
-        <ul class="card divide-y divide-line">
+        <ul class="divide-y divide-line">
           {#each data.modules as module, m (m)}
-            <li class="space-y-1.5 px-4 py-2.5">
-              <h3 class="font-medium wrap-anywhere">{module.name}</h3>
+            <li class="space-y-1.5 py-3">
+              <h3 class="text-base font-medium wrap-anywhere">{module.name}</h3>
               <p class="text-sm text-soft tabular-nums">{moduleEcts(module)}</p>
               <PlanBar {module} />
               {#if module.courses.length > 0}
@@ -304,22 +304,26 @@
         </ul>
       </section>
 
-      <section aria-labelledby="plan" class="lg:sticky lg:top-3">
-        <h2 id="plan" tabindex="-1" class="mb-1.5 font-semibold outline-none">
-          Plan by term
-          <span class="font-normal text-faint tabular-nums">
+      <section
+        aria-labelledby="plan"
+        class="card widget rise lg:sticky lg:top-3"
+        style:--rise-delay="40ms"
+      >
+        <h2 id="plan" tabindex="-1" class="eyebrow mb-2.5 flex-wrap outline-none">
+          <Icon name="clock" />Plan by term
+          <span class="font-normal tracking-normal text-soft normal-case tabular-nums">
             {formatEcts(totalPlanned(data))} planned
           </span>
         </h2>
-        <ol class="card divide-y divide-line">
+        <ol class="divide-y divide-line">
           {#each byTerm as row (row.term)}
-            <li class="space-y-1 px-4 py-2.5">
+            <li class="space-y-1 py-3">
               <div class="flex flex-wrap items-baseline gap-x-3">
                 <h3 id="term-{row.term}" tabindex="-1" class="font-medium outline-none">
                   {row.term}
                   <span class="text-sm font-normal text-faint">{row.name}</span>
                   {#if row.term === data.current_term}
-                    <span class="text-xs font-semibold text-accent">Current term</span>
+                    <span class="capsule capsule-accent"> Current term </span>
                   {/if}
                 </h3>
                 <p class="ml-auto text-sm text-soft tabular-nums">{formatEcts(row.ects)}</p>

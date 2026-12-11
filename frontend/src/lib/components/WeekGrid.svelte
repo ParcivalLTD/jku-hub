@@ -62,13 +62,13 @@
   <button
     type="button"
     class={[
-      'flex size-full flex-col justify-start overflow-hidden rounded border px-1.5 text-left text-[0.78rem] leading-[1.3]',
-      oneLine ? 'py-0.5' : 'py-0.5 xl:py-1',
+      'flex size-full flex-col justify-start overflow-hidden rounded-[10px] border px-2 text-left text-[0.78rem] leading-[1.3] text-ink transition-colors',
+      oneLine ? 'py-0.5' : 'py-1 xl:py-1.5',
       cancelled
         ? 'hatched border-dashed border-line-strong bg-card text-soft'
         : event.kind === 'exam'
           ? 'border-2 border-accent bg-card'
-          : 'border-l-4 border-line border-l-accent bg-accent-wash',
+          : 'border-transparent border-l-[3px] border-l-accent bg-accent-wash',
       'hover:border-accent',
     ]}
     title={eventSummary(event)}
@@ -127,19 +127,21 @@
       {@const isToday = day.date === clock.today}
       <h2
         class={[
-          'border-l border-line px-2 py-1.5 text-sm',
-          isToday ? 'font-bold text-accent' : 'font-semibold',
+          'border-l border-line px-2 py-2.5 text-[0.8125rem] font-semibold tracking-[0.04em] uppercase',
+          isToday ? 'text-accent' : 'text-soft',
         ]}
       >
         {formatDay(day.date)}
-        {#if isToday}<span class="text-xs font-semibold">Today</span>{/if}
+        {#if isToday}<span class="text-xs font-semibold tracking-normal normal-case">
+            Today
+          </span>{/if}
       </h2>
     {/each}
   </div>
 
   {#if anyAllDay}
     <div class="grid border-b border-line" style:grid-template-columns={columns}>
-      <div class="py-1 pr-1.5 text-right text-xs text-faint">all day</div>
+      <div class="py-1 pr-1.5 text-right text-xs text-soft">all day</div>
       {#each layouts as day (day.date)}
         <div class="space-y-1 border-l border-line p-1">
           {#each day.allDay as event (event.id)}
@@ -154,10 +156,7 @@
     <div class="relative" style:height={bodyHeight} aria-hidden="true">
       {#each hours.slice(0, -1) as hour, i (hour)}
         <span
-          class={[
-            'absolute right-1.5 text-xs text-faint tabular-nums',
-            i > 0 && '-translate-y-1/2',
-          ]}
+          class={['absolute right-1.5 text-xs text-soft tabular-nums', i > 0 && '-translate-y-1/2']}
           style:top={rem(hour * 60)}
         >
           {String(hour).padStart(2, '0')}:00
@@ -175,7 +174,7 @@
         {/if}
         {#each day.timed as placed (placed.item.id)}
           <div
-            class="absolute p-px"
+            class="absolute p-0.5"
             style:top={rem(placed.span.start)}
             style:height="{((placed.span.end - placed.span.start) / 60) * HOUR_REM}rem"
             style:left={left(placed)}

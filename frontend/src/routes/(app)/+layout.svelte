@@ -7,8 +7,14 @@
   import HealthPanel from '#lib/components/HealthPanel.svelte';
   import HelpDialog from '#lib/components/HelpDialog.svelte';
   import Icon from '#lib/components/Icon.svelte';
-  import Sidebar from '#lib/components/Sidebar.svelte';
+  import ChatDeleteDialog from '#lib/components/ChatDeleteDialog.svelte';
+  import ChatsPopover from '#lib/components/ChatsPopover.svelte';
+  import MoreSheet from '#lib/components/MoreSheet.svelte';
+  import Rail from '#lib/components/Rail.svelte';
+  import TabBar from '#lib/components/TabBar.svelte';
   import TimerIndicator from '#lib/components/TimerIndicator.svelte';
+  import { logout } from '#lib/components/session.svelte.ts';
+  import type { ChatThreadInfo } from '#lib/api/types.ts';
   import { IDLE, isTyping, step, type GoTarget } from '#lib/shortcuts.ts';
   import { chat, chatThreads } from '#lib/state/chat.svelte.ts';
   import { composerFocus } from '#lib/state/composer-focus.svelte.ts';
@@ -53,27 +59,31 @@
   }
 
   // -- the shell ---------------------------------------------------------------------------
-  // The sidebar is on screen from 1024px on (Tailwind's lg) and in a drawer below. It exists
-  // once only, so that the search field's id stays unique.
+  // From 1024px on (Tailwind's lg) a floating icon rail on the left; below that a floating tab
+  // bar with a More sheet. Only one of them exists at a time, so that the search field (in the
+  // rail's search panel or in the sheet) and its id stay unique.
   const wide = new MediaQuery('min-width: 64rem');
+  /** A logout that failed on a wide screen: the rail's More menu may be closed by now. */
+  const logoutFailed = $derived(wide.current && logout.error !== null);
+  const banners = $derived(
+    offline.active || updated.current || connectors.needsLogin || logoutFailed,
+  );
   /** The page fills the height and scrolls inside itself (see App.PageData). */
   const fullHeight = $derived(page.data.fullHeight === true);
 
-  let drawerOpen = $state(false);
-  let drawer = $state<HTMLDialogElement>();
+  let searchOpen = $state(false);
+  let moreOpen = $state(false);
+  /** The chat to delete once confirmed. */
+  let deleting = $state.raw<ChatThreadInfo | null>(null);
 
-  $effect(() => {
-    if (!drawer) return;
-    if (drawerOpen && !drawer.open) drawer.showModal();
-    else if (!drawerOpen && drawer.open) drawer.close();
-  });
   afterNavigate(() => {
-    drawerOpen = false;
+    searchOpen = false;
+    moreOpen = false;
   });
 
   function newChat(): void {
     chat.clear();
-    drawerOpen = false;
+    moreOpen = false;
     void goto(resolve('/(app)')).then(() => composerFocus.request());
   }
 
@@ -96,11 +106,10 @@
   let chord = IDLE;
 
   async function openSearch(): Promise<void> {
-    // Below 1024px the search field is in the drawer.
-    if (!wide.current) {
-      drawerOpen = true;
-      await tick();
-    }
+    // Wide: the rail's search panel. Narrow: the field at the top of the More sheet.
+    if (wide.current) searchOpen = true;
+    else moreOpen = true;
+    await tick();
     focusSearch();
   }
 
@@ -138,79 +147,54 @@
   Skip to content
 </a>
 
-{#snippet sidebar()}
-  <Sidebar
+{#if wide.current}
+  <Rail
+    bind:searchOpen
     {healthOpen}
     onhealth={() => (healthOpen = true)}
     onhelp={() => (helpOpen = true)}
-    onnewchat={newChat}
   />
-{/snippet}
-
-{#if wide.current}
-  <aside
-    aria-label="JKU Hub"
-    class="fixed inset-y-0 left-0 z-20 w-[260px] border-r border-line bg-sidebar"
-  >
-    {@render sidebar()}
-  </aside>
+  <div class="fixed top-4 right-4 z-30 flex items-center gap-2">
+    <TimerIndicator />
+    <ChatsPopover ondelete={(thread: ChatThreadInfo) => (deleting = thread)} />
+    <button
+      type="button"
+      class="glass inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold hover:text-accent focus-visible:rounded-full"
+      onclick={newChat}
+    >
+      <Icon name="compose" size="1.25rem" />New chat
+    </button>
+  </div>
+{:else}
+  <TabBar {moreOpen} onmore={() => (moreOpen = true)} />
+  <MoreSheet
+    open={moreOpen}
+    onclose={() => (moreOpen = false)}
+    {healthOpen}
+    onhealth={() => (healthOpen = true)}
+    onhelp={() => (helpOpen = true)}
+    ondelete={(thread: ChatThreadInfo) => (deleting = thread)}
+  />
+  <div class="fixed top-4 right-4 z-30 flex items-center gap-2">
+    <TimerIndicator />
+    <button
+      type="button"
+      class="glass shell-tip-anchor inline-flex size-11 items-center justify-center rounded-full focus-visible:rounded-full"
+      aria-label="New chat"
+      onclick={newChat}
+    >
+      <Icon name="compose" size="1.3rem" />
+      <span class="shell-tip shell-tip-below" aria-hidden="true">New chat</span>
+    </button>
+  </div>
 {/if}
 
-<div class={['flex flex-col', fullHeight ? 'h-dvh' : 'min-h-dvh', wide.current && 'pl-[260px]']}>
-  {#if !wide.current}
-    <header
-      class="sticky top-0 z-10 flex items-center gap-1 border-b border-line bg-sidebar px-2 py-1.5"
-    >
-      <button
-        type="button"
-        class="btn btn-quiet px-2"
-        aria-haspopup="dialog"
-        aria-expanded={drawerOpen}
-        aria-controls="drawer"
-        onclick={() => (drawerOpen = true)}
-      >
-        <Icon name="menu" size="1.25rem" /><span class="sr-only">Menu</span>
-      </button>
-      <a href={resolve('/(app)')} class="px-1 py-1.5 font-bold tracking-tight">JKU Hub</a>
-      <div class="ml-auto"><TimerIndicator /></div>
-      <button type="button" class="btn btn-quiet px-2" title="New chat" onclick={newChat}>
-        <Icon name="plus" size="1.25rem" /><span class="sr-only">New chat</span>
-      </button>
-    </header>
-
-    <!-- The native dialog traps focus, closes on Escape and gives the focus back afterwards. -->
-    <dialog
-      id="drawer"
-      bind:this={drawer}
-      aria-label="Menu"
-      closedby="any"
-      oncancel={(event) => {
-        event.preventDefault();
-        drawerOpen = false;
-      }}
-      onclose={() => {
-        if (!drawer?.open) drawerOpen = false;
-      }}
-      class="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(18rem,88vw)] max-w-none overflow-visible border-r border-line bg-sidebar p-0 text-ink shadow-xl"
-    >
-      <button
-        type="button"
-        class="btn btn-quiet absolute top-2.5 right-2 z-10 px-2"
-        aria-label="Close menu"
-        onclick={() => (drawerOpen = false)}
-      >
-        <Icon name="cross" size="1.1rem" />
-      </button>
-      {@render sidebar()}
-    </dialog>
-  {/if}
-
-  <div role="status">
-    {#if offline.active}
-      <div class="border-b border-line bg-warn-wash">
-        <div
-          class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-sm"
-        >
+<div class={['flex flex-col', fullHeight ? 'h-dvh' : 'min-h-dvh', wide.current && 'pl-[104px]']}>
+  <!-- Glass cards at the top of the content column, below the floating buttons' band. -->
+  <div class={['mx-auto w-full max-w-6xl space-y-2 px-4 lg:px-8', banners && 'pt-[4.5rem]']}>
+    <div role="status" class="space-y-2">
+      {#if offline.active}
+        <div class="card flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
           <span class="text-warn"><Icon name="offline" size="1.15rem" /></span>
           <p class="min-w-0 flex-1 basis-56">
             <strong class="font-semibold">
@@ -224,28 +208,27 @@
             <Icon name="sync" spin={retrying} />{retrying ? 'Trying…' : 'Try again'}
           </button>
         </div>
-      </div>
-    {/if}
-    {#if updated.current}
-      <div class="border-b border-line bg-accent-wash">
-        <div
-          class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-sm"
-        >
+      {/if}
+      {#if updated.current}
+        <div class="card flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
           <span class="text-accent"><Icon name="info" size="1.15rem" /></span>
           <p class="min-w-0 flex-1 basis-56">A new version of JKU Hub is ready.</p>
           <button type="button" class="btn" onclick={() => window.location.reload()}>
             Reload
           </button>
         </div>
+      {/if}
+    </div>
+
+    {#if logoutFailed}
+      <div role="alert" class="card flex items-center gap-3 px-4 py-2.5 text-sm">
+        <span class="text-bad"><Icon name="alert" size="1.15rem" /></span>
+        <p class="min-w-0 flex-1 font-medium">{logout.error}</p>
       </div>
     {/if}
-  </div>
 
-  {#if connectors.needsLogin}
-    <div class="border-b border-line bg-warn-wash">
-      <div
-        class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-sm"
-      >
+    {#if connectors.needsLogin}
+      <div class="card flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
         <span class="text-warn"><Icon name="alert" size="1.15rem" /></span>
         <p class="min-w-0 flex-1 basis-56">
           The JKU session has expired. Some data is no longer updated until you log in again.
@@ -263,15 +246,22 @@
           {connectors.loggingIn ? 'Logging in…' : 'Log in to JKU again'}
         </button>
       </div>
-    </div>
-  {/if}
+    {/if}
+  </div>
 
   <!-- A flex column: a page with `fullHeight` grows into it with `flex min-h-0 flex-1 flex-col`. -->
   <main id="main" tabindex="-1" class="flex min-h-0 flex-1 flex-col outline-none">
     {#if fullHeight}
       {@render children()}
     {:else}
-      <div class="mx-auto w-full max-w-6xl px-4 py-5 lg:px-8 lg:py-7">
+      <!-- Clear of the floating tab bar on narrow screens (--tabbar-space is 0 on wide ones). -->
+      <div
+        class={[
+          'mx-auto w-full max-w-6xl px-4 pb-[calc(1.25rem+var(--tabbar-space))] lg:px-8 lg:pt-7 lg:pb-7',
+          // Below 64rem the floating buttons sit in the top band: start below them.
+          banners ? 'pt-5' : 'pt-[4.5rem]',
+        ]}
+      >
         {@render children()}
       </div>
     {/if}
@@ -283,3 +273,44 @@
 
 <HealthPanel open={healthOpen} onclose={closeHealth} />
 <HelpDialog open={helpOpen} onclose={() => (helpOpen = false)} />
+<ChatDeleteDialog thread={deleting} onclose={() => (deleting = null)} />
+
+<style>
+  /* The floating buttons' labels: a small glass tag under an icon-only button, on hover and on
+     keyboard focus (the rail places its own beside it). */
+  :global(.shell-tip) {
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--c-glass-border);
+    border-radius: 10px;
+    background-color: color-mix(in srgb, var(--c-glass) 30%, var(--c-page));
+    box-shadow: var(--c-glass-shadow);
+    color: var(--c-ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  :global(.shell-tip-anchor) {
+    position: relative;
+  }
+
+  :global(.shell-tip-below) {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  :global(.shell-tip-anchor:is(:hover, :focus-visible) > .shell-tip-below) {
+    opacity: 1;
+  }
+
+  /* An open popover takes the label's place. */
+  :global(.shell-tip-anchor[aria-expanded='true'] > .shell-tip-below) {
+    opacity: 0;
+  }
+</style>

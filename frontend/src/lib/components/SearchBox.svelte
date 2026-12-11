@@ -62,10 +62,12 @@
         else void search.run();
         break;
       case 'Escape':
-        event.preventDefault();
+        // With nothing left to close or clear, Escape passes on: it closes the panel or the
+        // sheet the field is in.
         if (search.expanded) search.close();
         else if (search.text) search.clear();
-        else (event.currentTarget as HTMLInputElement).blur();
+        else break;
+        event.preventDefault();
         break;
     }
   }

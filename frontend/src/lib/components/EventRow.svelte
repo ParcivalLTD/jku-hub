@@ -24,27 +24,27 @@
 
 <li
   class={[
-    'grid grid-cols-[3.6rem_minmax(0,1fr)] gap-x-3 px-4 py-2.5',
+    'grouped-row items-start [--row-inset:5.5rem]',
     cancelled && 'hatched',
     phase === 'running' && !cancelled && 'bg-accent-wash',
   ]}
 >
-  <div class="text-sm leading-5 tabular-nums">
+  <div class="w-[3.625rem] shrink-0 pt-px text-sm leading-5 tabular-nums">
     <p class={[cancelled && 'line-through', phase === 'over' ? 'text-soft' : 'font-semibold']}>
       {allDay ? 'All day' : formatTime(event.start)}
     </p>
     {#if !allDay && event.end !== event.start}
-      <p class={['text-faint', cancelled && 'line-through']}>
+      <p class={['text-soft', cancelled && 'line-through']}>
         <span class="sr-only">to</span>
         {lastsDays ? formatDateTime(event.end, clock.today) : formatTime(event.end)}
       </p>
     {/if}
   </div>
-  <div class="min-w-0 space-y-0.5">
-    <div class="flex flex-wrap items-baseline gap-x-3">
+  <div class="min-w-0 flex-1 space-y-0.5">
+    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
       <h3
         class={[
-          'font-medium wrap-anywhere',
+          'text-base font-medium wrap-anywhere',
           cancelled && 'text-soft line-through',
           phase === 'over' && 'text-soft',
         ]}
@@ -53,12 +53,12 @@
       </h3>
       <StatusBadge {event} />
       {#if phase === 'running' && !cancelled}
-        <span class="text-xs font-semibold text-accent">Now</span>
+        <span class="capsule capsule-accent"> Now </span>
       {:else if phase === 'over'}
-        <span class="text-xs text-faint">Over</span>
+        <span class="text-xs text-soft">Over</span>
       {/if}
     </div>
-    {#if meta}<p class="text-sm wrap-anywhere text-faint">{meta}</p>{/if}
+    {#if meta}<p class="text-sm wrap-anywhere text-soft">{meta}</p>{/if}
     {#if cancelled}
       <p class="text-sm text-soft">No longer in KUSSS.</p>
     {/if}

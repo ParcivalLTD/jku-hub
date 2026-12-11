@@ -31,10 +31,10 @@
 
 <svelte:head><title>Mensa · JKU Hub</title></svelte:head>
 
-<div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
-  <h1 class="text-xl font-semibold">Mensa</h1>
+<div class="mb-6">
+  <h1 class="large-title">Mensa</h1>
   {#if data}
-    <p class="text-sm text-faint">
+    <p class="text-[0.9375rem] text-soft">
       {data.as_of ? `As of ${formatDateTime(data.as_of, clock.today)}` : 'Not read yet'}
     </p>
   {/if}
@@ -54,28 +54,27 @@
 
 {#if data}
   {#if age === 'older' && data.as_of}
-    <p
-      class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-warn-wash px-3 py-2 text-sm"
-    >
-      <span class="text-warn"><Icon name="alert" size="1.1rem" /></span>
+    <p class="notice notice-warn mb-3">
+      <span class="notice-icon pt-0.5"><Icon name="alert" /></span>
       These menus were read on {formatDay(dateKey(data.as_of), clock.today)} and may be out of date.
     </p>
   {/if}
 
   {#if data.restaurants.length > 0}
     <!-- Columns, so that a short card does not leave a gap under it. -->
-    <div class="gap-4 md:columns-2 xl:columns-3">
+    <div class="gap-5 md:columns-2 xl:columns-3">
       {#each data.restaurants as restaurant, r (r)}
         {@const state = restaurantState(restaurant)}
-        <section class="card mb-4 break-inside-avoid" aria-labelledby="restaurant-{r}">
-          <h2
-            id="restaurant-{r}"
-            class="border-b border-line px-4 py-2.5 font-semibold wrap-anywhere"
-          >
-            {restaurant.name}
+        <section
+          class="card widget rise mb-5 break-inside-avoid"
+          style:--rise-delay="{Math.min(r, 5) * 40}ms"
+          aria-labelledby="restaurant-{r}"
+        >
+          <h2 id="restaurant-{r}" class="eyebrow mb-2.5 wrap-anywhere">
+            <Icon name="pin" />{restaurant.name}
           </h2>
           {#if state === 'closed'}
-            <p class="flex gap-2 px-4 py-3">
+            <p class="flex gap-2">
               <span class="pt-0.5 text-warn"><Icon name="ban" /></span>
               <span class="wrap-anywhere">
                 <strong class="font-semibold">Closed:</strong>
@@ -83,11 +82,11 @@
               </span>
             </p>
           {:else if state === 'none'}
-            <p class="px-4 py-3 text-soft">No menu published.</p>
+            <p class="text-soft">No menu published.</p>
           {:else}
-            <div class="divide-y divide-line">
+            <div class="space-y-3 divide-y divide-line [&>*+*]:pt-3">
               {#each filledGroups(restaurant) as group, g (g)}
-                <div class="px-4 py-2.5">
+                <div>
                   {#if group.name.trim()}
                     <h3 class="mb-1 text-sm font-semibold text-soft wrap-anywhere">{group.name}</h3>
                   {/if}
@@ -100,7 +99,7 @@
                           <p class="min-w-0 flex-1 basis-40 font-medium wrap-anywhere">
                             {dish.name}
                             {#if dish.category}
-                              <span class="ml-1 text-xs font-semibold text-accent">
+                              <span class="capsule capsule-accent ml-1">
                                 {dish.category}
                               </span>
                             {/if}

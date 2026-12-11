@@ -204,33 +204,27 @@
           {#if job}
             <div
               class={[
-                'space-y-1 rounded-lg border px-3 py-2 text-sm',
-                job.state === 'done' && 'border-line bg-accent-wash',
-                job.state === 'stopped' && 'border-line bg-warn-wash',
-                job.state === 'failed' && 'border-bad bg-bad-wash',
+                'notice',
+                job.state === 'done' && 'notice-accent',
+                job.state === 'stopped' && 'notice-warn',
+                job.state === 'failed' && 'notice-bad',
               ]}
             >
-              <h3 class="flex flex-wrap items-center gap-x-1.5 font-semibold">
-                <span
-                  class={[
-                    job.state === 'done' && 'text-accent',
-                    job.state === 'stopped' && 'text-warn',
-                    job.state === 'failed' && 'text-bad',
-                  ]}
-                >
-                  <Icon name={STATE_ICON[job.state]} />
-                </span>
-                {jobTitle(job)}
-                {#if job.finished_at}
-                  <span class="font-normal text-soft tabular-nums">
-                    {formatDateTime(job.finished_at, clock.today)}
-                  </span>
+              <span class="notice-icon pt-0.5"><Icon name={STATE_ICON[job.state]} /></span>
+              <div class="min-w-0 flex-1 space-y-1">
+                <h3 class="flex flex-wrap items-center gap-x-1.5 font-semibold">
+                  {jobTitle(job)}
+                  {#if job.finished_at}
+                    <span class="font-normal text-soft tabular-nums">
+                      {formatDateTime(job.finished_at, clock.today)}
+                    </span>
+                  {/if}
+                </h3>
+                {#if job.error}
+                  <p class="font-medium wrap-anywhere">{sentence(visibleText(job.error))}</p>
                 {/if}
-              </h3>
-              {#if job.error}
-                <p class="font-medium wrap-anywhere">{sentence(visibleText(job.error))}</p>
-              {/if}
-              <p>{jobSummary(job)}</p>
+                <p>{jobSummary(job)}</p>
+              </div>
             </div>
             {@render problems(job.problems)}
           {/if}
@@ -247,8 +241,8 @@
               <Icon name="download" />Download files from Moodle…
             </button>
             {#if elsewhere}
-              <p class="flex gap-2 text-sm">
-                <span class="pt-0.5 text-warn"><Icon name="info" /></span>
+              <p class="notice notice-warn">
+                <span class="notice-icon pt-0.5"><Icon name="info" /></span>
                 <span>
                   A download for
                   <CourseLink courseKey={data.busy_with}>another course</CourseLink>

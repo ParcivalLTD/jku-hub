@@ -15,7 +15,7 @@
 
 <div
   role="alert"
-  class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-bad bg-bad-wash px-3 py-2 text-sm"
+  class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-bad bg-bad-wash px-3.5 py-2.5 text-sm"
 >
   <span class="text-bad"><Icon name="alert" size="1.15rem" /></span>
   <p class="min-w-0 flex-1 basis-52">

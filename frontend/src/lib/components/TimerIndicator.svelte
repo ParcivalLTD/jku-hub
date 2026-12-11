@@ -12,10 +12,10 @@
   {@const title = sessionTitle(running)}
   <a
     href={resolve('/(app)/timer')}
-    class="btn btn-quiet px-1.5 font-semibold text-accent sm:px-2.5"
+    class="glass inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-accent focus-visible:rounded-full"
     title="Study timer running: {title}"
   >
-    <Icon name="clock" />
+    <Icon name="stopwatch" size="1.15rem" />
     <span class="sr-only">Study timer running, {title}:</span>
     <span class="tabular-nums">{formatClock(elapsedMs(running.started_at, clock.now))}</span>
   </a>

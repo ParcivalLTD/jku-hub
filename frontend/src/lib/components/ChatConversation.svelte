@@ -77,46 +77,48 @@
 </script>
 
 {#snippet claudeLabel()}
-  <p class="mb-1 flex items-center gap-1 text-xs font-semibold text-accent">
+  <p class="mb-2 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-accent">
     <Icon name="spark" />Claude
   </p>
 {/snippet}
 
-{#snippet question(text: string)}
+{#snippet question(text: string, rise: boolean)}
   <div class="flex justify-end">
-    <p
-      class="max-w-[85%] rounded-2xl rounded-br-sm bg-accent-wash px-3.5 py-2 whitespace-pre-wrap wrap-anywhere"
-    >
-      {text}
-    </p>
+    <p class={['bubble whitespace-pre-wrap wrap-anywhere', rise && 'bubble-rise']}>{text}</p>
   </div>
+{/snippet}
+
+{#snippet notice(text: string)}
+  <p class="card mt-4 flex gap-2.5 px-4 py-3 text-[0.9375rem]">
+    <span class="pt-0.5 text-warn"><Icon name="info" /></span>{text}
+  </p>
 {/snippet}
 
 <div class="relative flex min-h-0 flex-1 flex-col">
   <div bind:this={list} {onscroll} class="relative min-h-0 flex-1 overflow-y-auto">
-    <ol class="mx-auto w-full max-w-3xl space-y-5 py-4" aria-label="Conversation">
+    <ol class="conversation mx-auto w-full max-w-[760px] space-y-7 pt-4" aria-label="Conversation">
       {#each turns as turn, i (i)}
         <li>
           {#if turn.role === 'user'}
-            {@render question(turn.text)}
+            {@render question(turn.text, false)}
             {#if unanswered(turn, i)}
-              <p class="mt-1 text-right text-xs text-faint">
+              <p class="mt-1.5 text-right text-[0.8125rem] text-soft">
                 {isStopped(chat.threadId, questionIndex(i)) ? 'Stopped' : 'No answer'}
               </p>
             {/if}
           {:else}
             <div>
               {@render claudeLabel()}
-              <Markdown text={turn.text} />
-              {#if turn.notice}
-                <p class="mt-2 flex gap-2 rounded-lg bg-sunken px-3 py-2 text-sm">
-                  <span class="pt-0.5 text-warn"><Icon name="info" /></span>{turn.notice}
-                </p>
+              {#if toolSummary(turn.tools)}
+                <p class="tool-pill mb-3"><Icon name="check" />{toolSummary(turn.tools)}</p>
               {/if}
-              <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-faint">
-                {#if toolSummary(turn.tools)}<span>{toolSummary(turn.tools)}</span>{/if}
-                {#if turn.text}<CopyButton text={turn.text} what="the answer" />{/if}
-              </div>
+              <Markdown text={turn.text} />
+              {#if turn.notice}{@render notice(turn.notice)}{/if}
+              {#if turn.text}
+                <div class="mt-2 -ml-2.5 flex flex-wrap items-center gap-1">
+                  <CopyButton text={turn.text} what="the answer" />
+                </div>
+              {/if}
             </div>
           {/if}
         </li>
@@ -124,40 +126,39 @@
 
       {#if pending}
         <li>
-          {@render question(pending.question)}
+          {@render question(pending.question, true)}
         </li>
         <li>
           {#if pending.streaming || pending.text || pending.tools.length > 0}
             <div aria-busy={pending.streaming}>
               {@render claudeLabel()}
               {#if pending.tools.length > 0}
-                <ul class="mb-2 flex flex-wrap gap-1.5 text-xs">
+                <ul class="mb-3 flex flex-wrap gap-1.5">
                   {#each liveToolChips(pending.tools, pending.streaming && pending.text === '') as chip, i (i)}
-                    <li
-                      class={[
-                        'rounded-full border border-line px-2 py-0.5',
-                        chip.active ? 'text-accent' : 'text-faint',
-                      ]}
-                    >
+                    <li class="tool-pill">
+                      {#if chip.active}
+                        <span class="spinner" aria-hidden="true"></span>
+                      {:else}
+                        <Icon name="check" />
+                      {/if}
                       {chip.label}
                     </li>
                   {/each}
                 </ul>
               {/if}
-              {#if pending.text}<Markdown text={pending.text} />{/if}
-              {#if pending.streaming}
+              {#if pending.text}
+                <Markdown text={pending.text} caret={pending.streaming} />
+              {:else if pending.streaming}
                 <span class="caret" aria-hidden="true"></span>
+              {/if}
+              {#if pending.streaming}
                 <span class="sr-only">Claude is writing…</span>
               {/if}
-              {#if pending.notice}
-                <p class="mt-2 flex gap-2 rounded-lg bg-sunken px-3 py-2 text-sm">
-                  <span class="pt-0.5 text-warn"><Icon name="info" /></span>{pending.notice}
-                </p>
-              {/if}
+              {#if pending.notice}{@render notice(pending.notice)}{/if}
             </div>
           {/if}
           {#if pending.error}
-            <div class="mt-2">
+            <div class="mt-3">
               <ErrorNotice
                 title={errorTitle(chat.errorStatus)}
                 message={pending.error}
@@ -171,11 +172,7 @@
   </div>
 
   {#if !atBottom}
-    <button
-      type="button"
-      class="btn absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
-      onclick={jump}
-    >
+    <button type="button" class="jump glass" onclick={jump}>
       <Icon name="down" />Jump to latest
     </button>
   {/if}
@@ -184,22 +181,109 @@
 <p aria-live="polite" class="sr-only">{announcement}</p>
 
 <style>
+  /* The last line stays clear of the composer pinned over the bottom of the conversation. */
+  .conversation {
+    padding-bottom: calc(var(--composer-space, 0px) + var(--tabbar-space) + 2.5rem);
+  }
+
+  .bubble {
+    transform-origin: bottom right;
+    max-width: 72%;
+    padding: 11px 16px;
+    border-radius: 20px 20px 6px 20px;
+    background: var(--c-accent-fill);
+    color: var(--c-on-accent);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .tool-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 28px;
+    padding: 0 0.75rem 0 0.625rem;
+    border: 1px solid var(--c-glass-border);
+    border-radius: 14px;
+    background: var(--c-card);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 6%);
+    -webkit-backdrop-filter: var(--c-glass-blur);
+    backdrop-filter: var(--c-glass-blur);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--c-soft);
+    white-space: nowrap;
+  }
+
+  .spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 9999px;
+  }
+
   .caret {
     display: inline-block;
-    width: 0.5rem;
-    height: 1.1em;
+    width: 2px;
+    height: 1.15em;
     vertical-align: text-bottom;
-    background: currentColor;
-    animation: blink 1s steps(1) infinite;
+    background: var(--c-accent);
+    border-radius: 1px;
   }
+
+  .jump {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--composer-space, 0px) + var(--tabbar-space) + 1.75rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0 1rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--c-ink);
+    transform: translateX(-50%);
+  }
+
+  @media (pointer: coarse) {
+    .jump {
+      min-height: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bubble-rise {
+      animation: bubble-rise 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .spinner {
+      animation: spin 0.8s linear infinite;
+    }
+
+    .caret {
+      animation: blink 1s steps(1) infinite;
+    }
+  }
+
+  @keyframes bubble-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   @keyframes blink {
     50% {
       opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .caret {
-      animation: none;
     }
   }
 </style>

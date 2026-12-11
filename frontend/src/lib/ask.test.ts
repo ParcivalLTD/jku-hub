@@ -5,11 +5,15 @@ import {
   answerAnnouncement,
   assistantOffReason,
   composerAction,
+  dueQuestion,
   dueSoon,
   glance,
   greeting,
   isAtBottom,
   liveToolChips,
+  longDate,
+  newsQuestion,
+  nextClassQuestion,
   questionCounter,
   toolSummary,
 } from './ask';
@@ -124,6 +128,43 @@ describe('glance', () => {
       due: { count: 1, first: [answer.deadlines_72h[0]] },
       news: 1,
     });
+  });
+});
+
+describe('longDate', () => {
+  it.each([
+    ['2026-12-10', 'Thursday, 10 December'],
+    ['2027-01-01', 'Friday, 1 January'],
+    ['nonsense', ''],
+  ])('%s is %s', (key, expected) => {
+    expect(longDate(key)).toBe(expected);
+  });
+});
+
+describe('glance card questions', () => {
+  it('asks about the class by its name, now or next', () => {
+    expect(nextClassQuestion({ title: 'Algorithms' }, false)).toBe(
+      'Tell me about my next class: Algorithms',
+    );
+    expect(nextClassQuestion({ title: 'Algorithms' }, true)).toBe(
+      'Tell me about the class I have now: Algorithms',
+    );
+    expect(nextClassQuestion(null, false)).toBe('When is my next class?');
+  });
+
+  it('asks about the soonest deadline by its name', () => {
+    const one = deadline(1, '2030-12-02T20:00:00Z');
+    const two = deadline(2, '2030-12-03T20:00:00Z');
+    expect(dueQuestion({ count: 1, first: [one] })).toBe('Tell me about my deadline: D1');
+    expect(dueQuestion({ count: 2, first: [one, two] })).toBe(
+      "Tell me about what's due in the next 72 hours, starting with D1",
+    );
+    expect(dueQuestion({ count: 0, first: [] })).toBe("What's due this week?");
+  });
+
+  it('asks what is new', () => {
+    expect(newsQuestion(3)).toBe("What's new since my last visit to Today?");
+    expect(newsQuestion(0)).toBe("What's new in my courses?");
   });
 });
 

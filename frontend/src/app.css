@@ -1,57 +1,165 @@
 @import 'tailwindcss';
 
-/* Calm, chat-first: neutral surfaces, subtle borders and one accent (indigo). Red and amber are
-   reserved for problems and urgency. Every text colour meets WCAG AA (4.5:1) on page, card,
-   sunken, sidebar and accent-wash; line-strong (control borders) meets 3:1. */
+/* Liquid Glass, clear variant: translucent panels over a slowly drifting colour mesh, one accent
+   colour the user picks. Every text colour meets WCAG AA (4.5:1) on glass over the mesh, in both
+   themes and with every accent; line-strong (control borders) meets 3:1.
+
+   The accent is split in two: --c-accent is for text, icons, borders and outlines (dark in the
+   light theme, light in the dark one); --c-accent-fill is for backgrounds behind --c-on-accent
+   (white) text and is the same in both themes. */
 :root {
   color-scheme: light;
-  --c-page: #f7f7f8;
-  --c-card: #ffffff;
-  --c-sunken: #f0f0f2;
-  --c-sidebar: #fbfbfc;
-  --c-line: #e4e4e7;
-  --c-line-strong: #8b8b94;
-  --c-ink: #18181b;
-  --c-soft: #4f4f57;
-  --c-faint: #61616a;
-  --c-accent: #4453c7;
-  --c-accent-hover: #3542a8;
-  --c-accent-wash: #eceefb;
+  --c-page: #edeff5;
+  --c-card: rgb(255 255 255 / 42%);
+  --c-glass: rgb(255 255 255 / 34%);
+  --c-sidebar: var(--c-glass);
+  --c-sunken: rgb(118 118 128 / 12%);
+  --c-sunken-hover: rgb(118 118 128 / 20%);
+  --c-field: rgb(255 255 255 / 60%);
+  --c-line: rgb(60 60 67 / 16%);
+  --c-line-strong: #76767e;
+  --c-ink: #1d1d1f;
+  --c-soft: #4a4a50;
+  /* Equal to soft on purpose: lighter greys fail on glass. */
+  --c-faint: #4a4a50;
   --c-on-accent: #ffffff;
-  --c-bad: #b42318;
-  --c-bad-wash: #fdeceb;
-  --c-warn: #7d5200;
-  --c-warn-wash: #fbf2dd;
-  --c-shadow: rgb(24 24 27 / 6%);
+  --c-bad: #9e2119;
+  --c-bad-wash: rgb(255 59 48 / 12%);
+  --c-warn: #743f00;
+  --c-warn-wash: rgb(255 159 10 / 16%);
+
+  --c-glass-border: rgb(255 255 255 / 70%);
+  --c-glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(255 255 255 / 30%),
+    0 10px 36px rgb(31 38 70 / 16%);
+  --c-glass-blur: blur(14px) saturate(190%);
+  /* Strength of the highlight that follows the pointer over glass. */
+  --c-sheen: 0.18;
+
+  --c-accent: var(--accent-text-light);
+  --c-accent-fill: var(--accent-fill);
+  --c-accent-hover: color-mix(in srgb, var(--accent-fill) 90%, black);
+  --c-accent-wash: color-mix(in srgb, var(--accent-fill) 10%, transparent);
+  --c-accent-mesh: var(--accent-mesh);
+
+  --c-mesh-1: color-mix(in srgb, var(--accent-mesh) 30%, transparent);
+  --c-mesh-2: rgb(90 200 250 / 32%);
+  --c-mesh-3: rgb(255 150 190 / 28%);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --c-page: #111113;
-  --c-card: #19191c;
-  --c-sunken: #212125;
-  --c-sidebar: #151518;
-  --c-line: #2c2c31;
-  --c-line-strong: #74747d;
-  --c-ink: #ececee;
-  --c-soft: #b6b6bd;
-  --c-faint: #9b9ba4;
-  --c-accent: #9aa8fa;
-  --c-accent-hover: #bcc5fc;
-  --c-accent-wash: #232849;
-  --c-on-accent: #11152e;
-  --c-bad: #ff9a90;
-  --c-bad-wash: #3a211f;
-  --c-warn: #e8bd6a;
-  --c-warn-wash: #352a14;
-  --c-shadow: rgb(0 0 0 / 30%);
+  --c-page: #0b0c12;
+  --c-card: rgb(40 40 48 / 46%);
+  --c-glass: rgb(40 40 48 / 38%);
+  --c-sunken: rgb(118 118 128 / 24%);
+  --c-sunken-hover: rgb(118 118 128 / 34%);
+  --c-field: rgb(0 0 0 / 25%);
+  --c-line: rgb(255 255 255 / 12%);
+  --c-line-strong: #8a8a93;
+  --c-ink: #f5f5f7;
+  --c-soft: #b0b0b8;
+  --c-faint: #b0b0b8;
+  --c-bad: #ff8a80;
+  --c-bad-wash: rgb(255 69 58 / 20%);
+  --c-warn: #ffc46b;
+  --c-warn-wash: rgb(255 159 10 / 18%);
+
+  --c-glass-border: rgb(255 255 255 / 16%);
+  --c-glass-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 10px 36px rgb(0 0 0 / 45%);
+  --c-sheen: 0.1;
+
+  --c-accent: var(--accent-text-dark);
+  --c-accent-wash: color-mix(in srgb, var(--accent-mesh) 22%, transparent);
+
+  --c-mesh-1: color-mix(in srgb, var(--accent-mesh) 28%, transparent);
+  --c-mesh-2: rgb(40 140 200 / 22%);
+  --c-mesh-3: rgb(140 80 220 / 20%);
+}
+
+/* The six accents (src/lib/theme.ts). Not only on <html>: an element with data-accent gets that
+   accent's raw colours, which is how the swatches in Settings show every accent at once. Blue is
+   the default and needs no attribute. */
+:root,
+[data-accent='blue'] {
+  --accent-fill: #0066cc;
+  --accent-text-light: #0050a0;
+  --accent-text-dark: #70b4ff;
+  --accent-mesh: #3d8bff;
+}
+
+[data-accent='purple'] {
+  --accent-fill: #8944ab;
+  --accent-text-light: #6e338c;
+  --accent-text-dark: #d4a5f2;
+  --accent-mesh: #a35bff;
+}
+
+[data-accent='pink'] {
+  --accent-fill: #c2185b;
+  --accent-text-light: #a0144c;
+  --accent-text-dark: #ff94bc;
+  --accent-mesh: #ff5e9c;
+}
+
+[data-accent='orange'] {
+  --accent-fill: #b45309;
+  --accent-text-light: #8e4107;
+  --accent-text-dark: #ffb067;
+  --accent-mesh: #ff9a3d;
+}
+
+[data-accent='green'] {
+  --accent-fill: #1e7b34;
+  --accent-text-light: #17632a;
+  --accent-text-dark: #72db8e;
+  --accent-mesh: #34c759;
+}
+
+[data-accent='graphite'] {
+  --accent-fill: #545458;
+  --accent-text-light: #444448;
+  --accent-text-dark: #c7c7cc;
+  --accent-mesh: #8e8e93;
+}
+
+/* Reduced transparency: solid surfaces, no blur. Asked for by the system (where the browser
+   passes that on) or switched on in Settings (data-transparency, src/lib/theme.ts). */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --c-card: #ffffff;
+    --c-glass: #f7f7fa;
+    --c-glass-border: rgb(0 0 0 / 6%);
+    --c-glass-blur: none;
+  }
+
+  :root[data-theme='dark'] {
+    --c-card: #1c1c1f;
+    --c-glass: #1c1c1f;
+    --c-glass-border: rgb(255 255 255 / 16%);
+  }
+}
+
+:root[data-transparency='reduced'] {
+  --c-card: #ffffff;
+  --c-glass: #f7f7fa;
+  --c-glass-border: rgb(0 0 0 / 6%);
+  --c-glass-blur: none;
+}
+
+:root[data-transparency='reduced'][data-theme='dark'] {
+  --c-card: #1c1c1f;
+  --c-glass: #1c1c1f;
+  --c-glass-border: rgb(255 255 255 / 16%);
 }
 
 @theme inline {
   --color-*: initial;
   --color-page: var(--c-page);
   --color-card: var(--c-card);
+  --color-glass: var(--c-glass);
   --color-sunken: var(--c-sunken);
+  --color-sunken-hover: var(--c-sunken-hover);
   --color-sidebar: var(--c-sidebar);
   --color-line: var(--c-line);
   --color-line-strong: var(--c-line-strong);
@@ -59,29 +167,55 @@
   --color-soft: var(--c-soft);
   --color-faint: var(--c-faint);
   --color-accent: var(--c-accent);
+  --color-accent-fill: var(--c-accent-fill);
   --color-accent-hover: var(--c-accent-hover);
   --color-accent-wash: var(--c-accent-wash);
+  --color-accent-mesh: var(--c-accent-mesh);
   --color-on-accent: var(--c-on-accent);
   --color-bad: var(--c-bad);
   --color-bad-wash: var(--c-bad-wash);
   --color-warn: var(--c-warn);
   --color-warn-wash: var(--c-warn-wash);
 
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Bundled with the app (@fontsource-variable/inter, imported in src/routes/+layout.svelte). */
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+}
+
+/* Animated by the pointer sheen (see .card below). */
+@property --sheen {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
 }
 
 @layer base {
   html {
     background: var(--c-page);
     color: var(--c-ink);
-    font-size: 15px;
+    font-size: 16px;
     overflow-y: scroll;
   }
 
   body {
     min-height: 100dvh;
     line-height: 1.45;
+  }
+
+  /* The mesh: fixed to the viewport, under everything, drifting very slowly. Larger than the
+     viewport so that the drift never shows an edge. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -8%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(55% 65% at 10% 5%, var(--c-mesh-1) 0%, transparent 70%),
+      radial-gradient(45% 55% at 92% 18%, var(--c-mesh-2) 0%, transparent 70%),
+      radial-gradient(65% 55% at 65% 100%, var(--c-mesh-3) 0%, transparent 72%), var(--c-page);
+    animation: mesh-drift 60s ease-in-out infinite alternate;
+    will-change: transform;
   }
 
   button:not(:disabled),
@@ -118,12 +252,68 @@
   }
 }
 
+@keyframes mesh-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(3%, -2%, 0) scale(1.04);
+  }
+}
+
 @layer components {
+  /* Glass for bars, the rail, the composer, popovers and sheets. */
+  .glass {
+    background-color: var(--c-glass);
+    border: 1px solid var(--c-glass-border);
+    box-shadow: var(--c-glass-shadow);
+    -webkit-backdrop-filter: var(--c-glass-blur);
+    backdrop-filter: var(--c-glass-blur);
+  }
+
+  /* A glass panel: the main surface of every page. */
   .card {
-    background: var(--c-card);
-    border: 1px solid var(--c-line);
-    border-radius: 12px;
-    box-shadow: 0 1px 2px var(--c-shadow);
+    background-color: var(--c-card);
+    border: 1px solid var(--c-glass-border);
+    border-radius: 18px;
+    box-shadow: var(--c-glass-shadow);
+    -webkit-backdrop-filter: var(--c-glass-blur);
+    backdrop-filter: var(--c-glass-blur);
+  }
+
+  .glass,
+  .card {
+    transition:
+      --sheen 200ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  /* The pointer sheen: a soft highlight under the pointer (position from src/lib/sheen.ts). It is
+     a background layer rather than a pseudo-element, so it needs no positioning and never clashes
+     with an element's own ::before or ::after. Only the innermost glass under the pointer shines. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :root:not([data-transparency='reduced']) :is(.glass, .card) {
+      background-image: radial-gradient(
+        180px circle at var(--mx, 50%) var(--my, 50%),
+        rgb(255 255 255 / calc(var(--sheen) * var(--c-sheen))),
+        transparent
+      );
+    }
+
+    :is(.glass, .card):hover:not(:has(:is(.glass, .card):hover)) {
+      --sheen: 1;
+    }
+  }
+
+  /* As specific as the rule that turns the sheen on, and later, so that it wins. (A
+     "not (prefers-reduced-transparency)" in the query above would turn the sheen off in browsers
+     that don't know the feature.) */
+  @media (prefers-reduced-transparency: reduce) {
+    :root:root :is(.glass, .card) {
+      background-image: none;
+    }
   }
 
   .btn {
@@ -131,18 +321,21 @@
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    min-height: 2.15rem;
-    padding: 0.2rem 0.7rem;
-    border: 1px solid var(--c-line-strong);
-    border-radius: 10px;
-    background: var(--c-card);
+    min-height: 2.25rem;
+    padding: 0.2rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--c-sunken);
     color: var(--c-ink);
     font-size: 0.87rem;
     font-weight: 500;
     white-space: nowrap;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
 
     &:hover:not(:disabled) {
-      background: var(--c-sunken);
+      background: var(--c-sunken-hover);
     }
 
     &:disabled {
@@ -152,30 +345,35 @@
   }
 
   .btn-primary {
-    border-color: var(--c-accent);
-    background: var(--c-accent);
+    background: var(--c-accent-fill);
     color: var(--c-on-accent);
 
     &:hover:not(:disabled) {
       background: var(--c-accent-hover);
-      border-color: var(--c-accent-hover);
     }
   }
 
   .btn-quiet {
-    border-color: transparent;
     background: transparent;
     color: var(--c-soft);
   }
 
   .field {
-    min-height: 2.15rem;
+    min-height: 2.25rem;
     padding: 0.2rem 0.6rem;
     border: 1px solid var(--c-line-strong);
     border-radius: 12px;
-    background: var(--c-card);
+    background: var(--c-field);
     color: var(--c-ink);
     font-size: 0.9rem;
+  }
+
+  /* Fingers need 44px. */
+  @media (pointer: coarse) {
+    .btn,
+    .field {
+      min-height: 2.75rem;
+    }
   }
 
   .link {
@@ -184,8 +382,8 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 2px;
 
+    /* Not --c-accent-hover: that one is for fills and too dark for text in the dark theme. */
     &:hover {
-      color: var(--c-accent-hover);
       text-decoration-thickness: 2px;
     }
   }
@@ -213,9 +411,241 @@
   .hatched {
     background-image: repeating-linear-gradient(135deg, transparent 0 9px, var(--c-line) 9px 10px);
   }
+
+  /* -- Shared page parts of the redesign. Pages use these instead of their own variants. -- */
+
+  /* A page's title, in Apple's large-title style. */
+  .large-title {
+    font-size: 2.125rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* A section's small heading above a group or a card. */
+  .section-label {
+    padding-inline: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-soft);
+  }
+
+  /* An inset grouped list: a .card holding rows, separated by hairlines that start after the
+     row's leading mark. Use on a <ul>/<ol> (or a div) with .grouped-row children. */
+  .grouped {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .grouped-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+
+    & + &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: var(--row-inset, 1rem);
+      border-top: 1px solid var(--c-line);
+    }
+  }
+
+  /* A row that leads somewhere: the whole row is the link or button. */
+  a.grouped-row,
+  button.grouped-row {
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--c-sunken);
+    }
+  }
+
+  /* A segmented control: a .glass track of buttons or labelled radios; the chosen segment has
+     aria-pressed="true", aria-current, or a checked radio inside it. */
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 13px;
+
+    & > * {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.125rem;
+      padding: 0 1rem;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--c-soft);
+      white-space: nowrap;
+    }
+
+    & > [aria-pressed='true'],
+    & > [aria-current],
+    & > :has(input:checked) {
+      font-weight: 600;
+      color: var(--c-ink);
+      background: var(--c-card);
+      box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+    }
+
+    & > :has(input:focus-visible) {
+      outline: 2px solid var(--c-accent);
+      outline-offset: 1px;
+    }
+  }
+
+  /* A widget: a .card with more room and rounder corners than a list card, lifting slightly
+     under the pointer. Utilities may override the padding (p-0 for one holding a list). */
+  .widget {
+    padding: 1.125rem 1.25rem;
+    border-radius: 24px;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .widget {
+      transition:
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        box-shadow 220ms ease,
+        --sheen 200ms ease,
+        background-color 180ms ease;
+    }
+
+    .widget:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow:
+        var(--c-glass-shadow),
+        0 16px 40px rgb(31 38 70 / 12%);
+    }
+  }
+
+  /* A widget's small heading: accent, uppercase, after an icon. */
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-accent);
+  }
+
+  /* A small status capsule with one of the wash colours behind text of the same family. */
+  .capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .capsule-warn {
+    background: var(--c-warn-wash);
+    color: var(--c-warn);
+  }
+
+  .capsule-bad {
+    background: var(--c-bad-wash);
+    color: var(--c-bad);
+  }
+
+  .capsule-accent {
+    background: var(--c-accent-wash);
+    color: var(--c-accent);
+  }
+
+  .capsule-neutral {
+    background: var(--c-sunken);
+    color: var(--c-soft);
+  }
+
+  /* A notice inside a page, card or dialog: ink text on a wash, the icon (wrap it in
+     .notice-icon) in the family's colour. Banners above the page use .card instead. */
+  .notice {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 14px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--c-ink);
+  }
+
+  .notice-warn {
+    background: var(--c-warn-wash);
+    --notice-icon: var(--c-warn);
+  }
+
+  .notice-bad {
+    background: var(--c-bad-wash);
+    --notice-icon: var(--c-bad);
+  }
+
+  .notice-accent {
+    background: var(--c-accent-wash);
+    --notice-icon: var(--c-accent);
+  }
+
+  .notice-icon {
+    flex: none;
+    color: var(--notice-icon, var(--c-soft));
+  }
+
+  /* Rising into place on arrival; stagger with --rise-delay. On the glass itself, never on a
+     wrapper around glass: a fading wrapper cuts the glass off from what it blurs. For such a
+     wrapper, .rise-children animates its children instead (they inherit --rise-delay).
+     "backwards", so that the widget's hover lift is not overridden once it has run. */
+  @media (prefers-reduced-motion: no-preference) {
+    .rise,
+    .rise-children > * {
+      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+      animation-delay: var(--rise-delay, 0ms);
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Room the floating tab bar takes at the bottom of a phone-width screen. The shell sets the
+   bar; pages and fixed composers keep this much space free below them. */
+:root {
+  --tabbar-space: 0px;
+}
+
+@media (width < 64rem) {
+  :root {
+    --tabbar-space: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {
