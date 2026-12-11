@@ -25,7 +25,12 @@
   <span
     class={[
       'inline-flex items-center gap-1 font-semibold',
-      compact ? 'text-[0.72rem] leading-tight' : 'text-xs whitespace-nowrap',
+      compact
+        ? 'text-[0.72rem] leading-tight'
+        : 'rounded-lg px-[0.4375rem] text-xs leading-5 whitespace-nowrap',
+      !compact && event.status === 'cancelled' && 'bg-bad-wash',
+      !compact && (event.status === 'moved' || event.status === 'room_changed') && 'bg-warn-wash',
+      !compact && event.status === 'new' && 'bg-accent-wash',
       event.status === 'cancelled' && 'text-bad',
       (event.status === 'moved' || event.status === 'room_changed') && 'text-warn',
       event.status === 'new' && 'text-accent',

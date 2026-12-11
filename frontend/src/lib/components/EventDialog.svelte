@@ -23,9 +23,14 @@
 <Dialog open={event !== null} title={event?.title ?? ''} {heading} {onclose}>
   {#if event}
     {@const meta = eventMeta(event)}
-    <div class="space-y-1.5">
+    <div class="space-y-2">
       <StatusBadge {event} />
-      <p class={['tabular-nums', event.status === 'cancelled' && 'line-through']}>
+      <p
+        class={[
+          'text-[1.0625rem] font-medium tabular-nums',
+          event.status === 'cancelled' && 'line-through',
+        ]}
+      >
         {formatRange(event.start, event.end, clock.today)}
       </p>
       {#if meta}<p class="text-sm wrap-anywhere text-soft">{meta}</p>{/if}

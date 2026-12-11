@@ -35,7 +35,7 @@
         <strong class="font-semibold">JKU Hub does not register or unregister you.</strong>
         It only opens the official KUSSS page in a new tab. Find the exam there and do it yourself.
       </p>
-      <p class="rounded-lg bg-sunken px-3 py-2">
+      <p class="rounded-xl bg-sunken px-4 py-2.5">
         <span class="block font-medium wrap-anywhere">{exam.title}</span>
         <span class="block text-sm text-soft tabular-nums">
           {[exam.lva_nr && `LVA ${exam.lva_nr}`, examTime(exam, clock.today)]

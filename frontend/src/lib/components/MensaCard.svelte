@@ -7,6 +7,7 @@
   import { clock } from '#lib/state/clock.svelte.ts';
   import { reloadWhenStale } from '#lib/state/reload.svelte.ts';
   import { Resource } from '#lib/state/resource.svelte.ts';
+  import Icon from './Icon.svelte';
   import { dateKey, formatDay } from '#lib/time.ts';
 
   // Compact and optional: nothing at all is shown while loading, after a failure or without data.
@@ -27,21 +28,26 @@
 </script>
 
 {#if rows.length > 0 && !resource.error}
-  <section aria-labelledby="mensa-today">
-    <div class="mb-1.5 flex items-baseline justify-between gap-3">
-      <h2 id="mensa-today" class="font-semibold">Mensa</h2>
+  <section aria-labelledby="mensa-today" class="card overflow-hidden px-5 pt-[1.125rem]">
+    <div class="flex min-h-6 items-center justify-between gap-3">
+      <h2
+        id="mensa-today"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-accent uppercase"
+      >
+        <Icon name="sun" />Mensa
+      </h2>
       <a class="link text-sm" href={resolve('/(app)/mensa')}>Full menus</a>
     </div>
-    <div class="card">
+    <div class="-mx-5 mt-1.5">
       {#if old && asOf}
-        <p class="border-b border-line px-4 py-1.5 text-sm text-warn">
+        <p class="mx-4 mt-1 rounded-lg bg-warn-wash px-3 py-1.5 text-sm text-warn">
           Read on {formatDay(dateKey(asOf), clock.today)}, may be out of date
         </p>
       {/if}
-      <ul class="divide-y divide-line">
+      <ul class="grouped pb-1.5">
         {#each rows as row, i (i)}
-          <li class="px-4 py-2">
-            <p class="font-medium wrap-anywhere">{row.name}</p>
+          <li class="grouped-row block px-5 [--row-inset:1.25rem]">
+            <p class="text-base font-medium wrap-anywhere">{row.name}</p>
             <p class="text-sm wrap-anywhere text-soft">
               {#if row.closed !== null}
                 Closed: {row.closed}

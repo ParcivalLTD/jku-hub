@@ -35,7 +35,7 @@
     <StatusBadge {event} />
   </div>
   {#if extra.length > 0}
-    <p class="text-sm wrap-anywhere text-faint">{extra.join(' · ')}</p>
+    <p class="text-sm wrap-anywhere text-soft">{extra.join(' · ')}</p>
   {/if}
   {#if event.change && (event.status === 'moved' || event.status === 'room_changed')}
     <OldNew change={event.change} />

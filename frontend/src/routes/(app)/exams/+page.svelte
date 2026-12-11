@@ -60,17 +60,28 @@
 
 <svelte:head><title>Exams · JKU Hub</title></svelte:head>
 
-<div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-  <h1 class="text-xl font-semibold">Exams</h1>
-  {#if data}
-    <p class="text-sm text-faint">
+<header class="mb-6">
+  <h1 class="large-title">Exams</h1>
+  <p class="mt-1 min-h-[1.4em] text-[0.9375rem] text-soft">
+    {#if data}
       {data.as_of ? `As of ${formatDateTime(data.as_of, clock.today)}` : 'Not synced yet'}
-    </p>
+    {/if}
+  </p>
+  {#if data}
+    <label class="toggle btn btn-quiet mt-3 gap-2">
+      <input
+        type="checkbox"
+        class="size-4"
+        checked={showPast}
+        onchange={(event) => togglePast(event.currentTarget.checked)}
+      />
+      Show past exams
+    </label>
   {/if}
-</div>
+</header>
 
 {#if resource.error}
-  <div class="mb-3">
+  <div class="mb-4">
     <ErrorNotice
       title={data ? 'Could not refresh.' : 'Could not load the exams.'}
       message={resource.error}
@@ -83,17 +94,17 @@
 
 {#if data}
   <div
-    class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]"
+    class="grid items-start gap-x-4 gap-y-6 lg:grid-cols-[minmax(0,1fr)_19rem]"
     aria-busy={resource.pending}
   >
-    <div class="space-y-4">
+    <div class="space-y-6">
       <section aria-labelledby="upcoming">
-        <h2 id="upcoming" class="mb-1.5 font-semibold">
-          Upcoming <span class="font-normal text-faint">{upcoming.length}</span>
+        <h2 id="upcoming" class="section-label mb-2">
+          Upcoming <span class="ml-1 font-normal tracking-normal">{upcoming.length}</span>
         </h2>
-        <div class="card overflow-hidden">
+        <div class="card rise overflow-hidden">
           {#if upcoming.length > 0}
-            <ul class="divide-y divide-line">
+            <ul class="grouped">
               {#each upcoming as exam (exam.id)}
                 <ExamItem {exam} onregister={register} />
               {/each}
@@ -108,19 +119,9 @@
         </div>
       </section>
 
-      <label class="flex min-h-8 w-fit cursor-pointer items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          class="size-4"
-          checked={showPast}
-          onchange={(event) => togglePast(event.currentTarget.checked)}
-        />
-        Show past exams
-      </label>
-
       {#if showPast}
         <section aria-labelledby="past">
-          <h2 id="past" class="mb-1.5 font-semibold">Past</h2>
+          <h2 id="past" class="section-label mb-2">Past</h2>
           {#if history.error}
             <div class="mb-3">
               <ErrorNotice
@@ -131,9 +132,9 @@
               />
             </div>
           {/if}
-          <div class="card overflow-hidden">
+          <div class="card rise overflow-hidden">
             {#if past.length > 0}
-              <ul class="divide-y divide-line">
+              <ul class="grouped">
                 {#each past as exam (exam.id)}<ExamItem {exam} onregister={register} />{/each}
               </ul>
             {:else if history.data}
@@ -147,23 +148,27 @@
     </div>
 
     <section aria-labelledby="term-dates">
-      <h2 id="term-dates" class="mb-1.5 font-semibold">Term dates</h2>
-      <div class="card">
+      <h2 id="term-dates" class="section-label mb-2">Term dates</h2>
+      <div class="card rise" style:--i={2}>
         {#if data.term_dates.length > 0}
-          <ul class="divide-y divide-line">
+          <ul class="grouped">
             {#each data.term_dates as dates, i (i)}
               {@const running = hasBegun(dates.start, clock.minute)}
-              <li class="px-4 py-2.5">
-                <p class="flex flex-wrap items-baseline gap-x-2">
-                  <span class="font-medium wrap-anywhere">{dates.label}</span>
+              <li class="grouped-row block">
+                <p class="flex flex-wrap items-center gap-x-2">
+                  <span class="text-base font-medium wrap-anywhere">{dates.label}</span>
                   {#if running && !hasPassed(dates.end, clock.minute)}
-                    <span class="text-xs font-semibold text-accent">Now</span>
+                    <span
+                      class="rounded-lg bg-accent-wash px-[0.4375rem] text-xs leading-5 font-semibold text-accent"
+                    >
+                      Now
+                    </span>
                   {/if}
                 </p>
                 <p class="text-sm text-soft tabular-nums">
                   {formatMoment(dates.start, clock.today)} – {formatMoment(dates.end, clock.today)}
                 </p>
-                <p class="text-sm text-faint">{termName(dates.term) || dates.term}</p>
+                <p class="text-sm text-soft">{termName(dates.term) || dates.term}</p>
               </li>
             {/each}
           </ul>
@@ -181,3 +186,28 @@
 {/if}
 
 <RegisterDialog exam={registering} onclose={() => (registering = null)} />
+
+<style>
+  .toggle {
+    color: var(--c-ink);
+  }
+
+  .toggle:has(input:checked) {
+    background: var(--c-accent-wash);
+    color: var(--c-accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+      animation-delay: calc(var(--i, 0) * 50ms);
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+    }
+  }
+</style>
