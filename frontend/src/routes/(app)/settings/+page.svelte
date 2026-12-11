@@ -19,6 +19,8 @@
   import { clock } from '#lib/state/clock.svelte.ts';
   import { offline } from '#lib/state/offline.svelte.ts';
   import { reloadWhenStale } from '#lib/state/reload.svelte.ts';
+  import { theme } from '#lib/state/theme.svelte.ts';
+  import { ACCENTS, type AccentKey, type ThemeChoice } from '#lib/theme.ts';
   import { Resource } from '#lib/state/resource.svelte.ts';
   import { formatAgo, formatDateTime, formatTime, sentence } from '#lib/time.ts';
 
@@ -35,6 +37,21 @@
     void loadAssistant();
     return resource.load((signal) => api.settings(signal));
   }
+
+  // -- appearance ----------------------------------------------------------------------------
+  const THEME_OPTIONS: { value: ThemeChoice; label: string; icon: IconName }[] = [
+    { value: 'system', label: 'System', icon: 'screen' },
+    { value: 'light', label: 'Light', icon: 'sun' },
+    { value: 'dark', label: 'Dark', icon: 'moon' },
+  ];
+  const ACCENT_NAMES: Record<AccentKey, string> = {
+    blue: 'Blue',
+    purple: 'Purple',
+    pink: 'Pink',
+    orange: 'Orange',
+    green: 'Green',
+    graphite: 'Graphite',
+  };
 
   // -- calendar feed --------------------------------------------------------------------------
   const origin = window.location.origin;
@@ -214,6 +231,73 @@
 </div>
 
 <p role="status" class="sr-only">{feedNotice}</p>
+
+<!-- Appearance: kept in this browser, so it is there even when the settings cannot load. ---->
+<section aria-labelledby="appearance" class="card mb-4">
+  <div class="border-b border-line px-4 py-2.5">
+    <h2 id="appearance" class="font-semibold">Appearance</h2>
+  </div>
+  <div class="flex flex-wrap gap-x-8 gap-y-4 px-4 py-3">
+    <fieldset>
+      <legend class="mb-1.5 text-sm font-medium">Theme</legend>
+      <div class="segmented flex rounded-xl bg-sunken p-0.5">
+        {#each THEME_OPTIONS as option (option.value)}
+          <label class="segment">
+            <input
+              type="radio"
+              name="theme"
+              class="sr-only"
+              value={option.value}
+              checked={theme.choice === option.value}
+              onchange={() => theme.setChoice(option.value)}
+            />
+            <Icon name={option.icon} />{option.label}
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="mb-1.5 text-sm font-medium">Accent colour</legend>
+      <div class="flex flex-wrap gap-1">
+        {#each ACCENTS as accent (accent)}
+          <label class="swatch" title={ACCENT_NAMES[accent]}>
+            <input
+              type="radio"
+              name="accent"
+              class="sr-only"
+              value={accent}
+              checked={theme.accent === accent}
+              onchange={() => theme.setAccent(accent)}
+            />
+            <span class="swatch-colour" data-accent={accent}></span>
+            <span class="sr-only">{ACCENT_NAMES[accent]}</span>
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+
+    <div class="max-w-sm min-w-60 flex-1">
+      <div class="flex items-center justify-between gap-3">
+        <label for="reduce-transparency" class="text-sm font-medium">Reduce transparency</label>
+        <input
+          id="reduce-transparency"
+          type="checkbox"
+          role="switch"
+          class="switch"
+          aria-describedby="reduce-transparency-help"
+          checked={theme.transparency === 'reduced'}
+          onchange={(event) =>
+            theme.setTransparency(event.currentTarget.checked ? 'reduced' : 'system')}
+        />
+      </div>
+      <p id="reduce-transparency-help" class="mt-1 text-sm text-soft">
+        Uses solid surfaces instead of glass. JKU Hub also does this when your system asks for it
+        and the browser passes that on.
+      </p>
+    </div>
+  </div>
+</section>
 
 {#if resource.error}
   <div class="mb-3">
@@ -567,3 +651,95 @@
     {/if}
   </div>
 </Dialog>
+
+<style>
+  .segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2rem;
+    padding: 0.15rem 0.8rem;
+    border-radius: 10px;
+    color: var(--c-soft);
+    font-size: 0.87rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+
+    &:hover {
+      color: var(--c-ink);
+    }
+
+    &:has(:checked) {
+      background: var(--c-card);
+      box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+      color: var(--c-ink);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--c-accent);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 2.6rem;
+    }
+  }
+
+  /* 44px to tap; the ring marks the chosen one, the accent outline the focused one. */
+  .swatch {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--c-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  .swatch-colour {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: var(--accent-fill);
+    transition: box-shadow 160ms ease;
+
+    :checked + & {
+      box-shadow:
+        0 0 0 2px var(--c-page),
+        0 0 0 4px var(--c-ink);
+    }
+  }
+
+  .switch {
+    appearance: none;
+    flex: none;
+    width: 2.75rem;
+    height: 1.625rem;
+    margin: 0;
+    border-radius: 999px;
+    background-color: var(--c-line-strong);
+    background-image: radial-gradient(circle closest-side, #fff 92%, transparent);
+    background-repeat: no-repeat;
+    background-size: 1.375rem 1.375rem;
+    background-position: 0.125rem center;
+    transition:
+      background-color 180ms ease,
+      background-position 180ms ease;
+
+    &:checked {
+      background-color: var(--c-accent-fill);
+      background-position: calc(100% - 0.125rem) center;
+    }
+
+    @media (forced-colors: active) {
+      appearance: auto;
+    }
+  }
+</style>

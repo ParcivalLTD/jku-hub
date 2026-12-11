@@ -1,14 +1,27 @@
-// Runs before first paint so the page never flashes in the wrong theme.
+// Runs before first paint so the page never flashes in the wrong theme, accent or transparency.
 // Keep in sync with src/lib/theme.ts.
 (function () {
-  let choice = null;
-  try {
-    choice = localStorage.getItem('jkuhub-theme');
-  } catch {
-    // Storage blocked: follow the system setting.
+  function read(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      // Storage blocked: the defaults apply.
+      return null;
+    }
   }
+  const root = document.documentElement;
+
+  const choice = read('jkuhub-theme');
   const dark =
     choice === 'dark' ||
     (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.theme = dark ? 'dark' : 'light';
+
+  // Blue, the default, needs no attribute.
+  const accent = read('jkuhub-accent');
+  if (['purple', 'pink', 'orange', 'green', 'graphite'].includes(accent)) {
+    root.dataset.accent = accent;
+  }
+
+  if (read('jkuhub-transparency') === 'reduced') root.dataset.transparency = 'reduced';
 })();
