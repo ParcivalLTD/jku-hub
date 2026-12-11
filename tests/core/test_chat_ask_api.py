@@ -1,8 +1,9 @@
 """POST /api/chat/ask (backend/api/chat.py): checks, NDJSON framing, errors, Stop.
 
-No network and no SSE: the model loop ``backend.ai.chat.answer`` is replaced by ``Loop``, which
-yields scripted events and stores its round at the end, like the real loop does after a response.
-The Anthropic client is built on an httpx2.MockTransport that records every request it gets.
+No network: the model loop ``backend.ai.chat.answer`` is replaced by ``Loop``, which yields
+scripted events and stores its round at the end, like the real loop does after a response. The
+Anthropic client is built on an httpx2.MockTransport that records every request it gets; the one
+test with the real loop serves it a scripted stream (tests/core/sse.py).
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import contextlib
 import json
 import logging
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncGenerator, Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -30,7 +31,7 @@ from starlette.types import Message
 
 from backend.ai import chat as ai_chat
 from backend.ai import store
-from backend.ai.key import make_client
+from backend.ai.key import make_async_client
 from backend.ai.store import Usage
 from backend.api import chat as api_chat
 from backend.api import security
@@ -38,6 +39,8 @@ from backend.api.app import Runtime, create_app
 from backend.api.chat import ASK_LOCK, BUSY, NO_KEY
 from backend.connectors.base import SyncResult
 from backend.core.config import Settings
+from tests.core import sse
+from tests.core.sse import Script
 from tests.core.test_auth import MemoryKeyring
 from tests.core.test_runner_api import PASSWORD, FakeConnector, runner
 
@@ -46,6 +49,7 @@ KEY = "sk-ant-api03-PLANTED-ask-key-1a2b3c"
 SECRET = "PLANTED-secret-in-the-exception-4d5e6f"
 QUESTION = "Wann ist die Prüfung in Analysis?"
 FAILED = "The answer failed with an unexpected error."
+REAL_ANSWER = ai_chat.answer
 
 
 class Loop:
@@ -57,32 +61,36 @@ class Loop:
         self.texts = ["Die Prüfung ", "ist am Montag."]
         self.fail: Exception | None = None  # raised after the texts, before the round is stored
         self.gate: threading.Event | None = None  # the second step waits for it (a slow stream)
+        self.hang = False  # the second step waits for Anthropic until it is cancelled
         self.first_view: dict[str, Any] | None = None
         self.closed = False
+        self.cancelled = False
 
     def __call__(
         self,
         app: FastAPI,
-        client: anthropic.Anthropic,
+        client: anthropic.AsyncAnthropic,
         engine: Engine,
         thread_id: int,
         *,
         model: str,
         effort: str,
         now: Callable[[], datetime],
-    ) -> Iterator[dict[str, Any]]:
+    ) -> AsyncGenerator[dict[str, Any], None]:
         self.calls.append(thread_id)
         return self._run(engine, thread_id, now)
 
-    def _run(
+    async def _run(
         self, engine: Engine, thread_id: int, now: Callable[[], datetime]
-    ) -> Iterator[dict[str, Any]]:
+    ) -> AsyncGenerator[dict[str, Any], None]:
         try:
             with Session(engine) as s:
                 self.first_view = store.thread_view(s, thread_id)
             for n, text in enumerate(self.texts):
                 if n and self.gate is not None:
-                    assert self.gate.wait(5)
+                    assert await anyio.to_thread.run_sync(self.gate.wait, 5)
+                if n and self.hang:
+                    await anyio.sleep_forever()
                 yield {"type": "text", "text": text}
             if self.fail is not None:
                 raise self.fail
@@ -90,8 +98,21 @@ class Loop:
             with Session(engine) as s:
                 blocks = [{"type": "text", "text": answer}]
                 store.add_round(
-                    s, thread_id, blocks, answer, [], None, "fake", Usage(1, 1), None, now=now()
+                    s,
+                    thread_id,
+                    blocks,
+                    answer,
+                    [],
+                    None,
+                    "fake",
+                    Usage(1, 1),
+                    None,
+                    ends=True,
+                    now=now(),
                 )
+        except anyio.get_cancelled_exc_class():
+            self.cancelled = True
+            raise
         finally:
             self.closed = True
 
@@ -105,6 +126,8 @@ class Env:
     loop: Loop
     requests: list[httpx2.Request] = field(default_factory=list)
     client_keys: list[str] = field(default_factory=list)
+    # replies for the real loop; with none, every request gets a 500
+    script: Script = field(default_factory=lambda: Script([]))
 
 
 @pytest.fixture(autouse=True)
@@ -129,14 +152,18 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Env:
     monkeypatch.setattr(ai_chat, "answer", loop)
     requests: list[httpx2.Request] = []
     client_keys: list[str] = []
+    script = Script([])
 
     def record(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
+        if script.replies:
+            return script(request)
         return httpx2.Response(500, json={"type": "error"})
 
-    def chat_client(key: str) -> anthropic.Anthropic:
+    def chat_client(key: str) -> anthropic.AsyncAnthropic:
         client_keys.append(key)
-        return make_client(key, httpx2.Client(transport=httpx2.MockTransport(record)))
+        http = httpx2.AsyncClient(transport=httpx2.MockTransport(record))
+        return make_async_client(key, http).with_options(max_retries=0)
 
     key: list[str | None] = [KEY]
     settings = Settings(scheduler=False, allowed_hosts=["testserver"])
@@ -146,7 +173,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Env:
     app = create_app(runtime)
     client = TestClient(app)
     assert client.post("/api/login", json={"password": PASSWORD}).status_code == 204
-    return Env(client, app, r.engine, key, loop, requests, client_keys)
+    return Env(client, app, r.engine, key, loop, requests, client_keys, script)
 
 
 def lines(response: Any) -> list[dict[str, Any]]:
@@ -312,7 +339,7 @@ def test_stop_closes_the_loop_and_releases_the_lock(env: Env) -> None:
         tid = thread.id
         store.add_question(s, tid, QUESTION, ai_chat.question_blocks(QUESTION, NOW), now=NOW)
     assert ASK_LOCK.acquire(blocking=False)  # taken by chat_ask before it returns the response
-    client = make_client(KEY)  # never used by the loop
+    client = make_async_client(KEY)  # never used by the loop
     events = env.loop(env.app, client, env.engine, tid, model="m", effort="e", now=lambda: NOW)
     first = {"type": "thread", "id": tid, "title": QUESTION}
 
@@ -337,10 +364,13 @@ def test_stop_closes_the_loop_and_releases_the_lock(env: Env) -> None:
     assert again.status_code == 200 and lines(again)[-1] == {"type": "done"}
 
 
-def test_client_disconnect_closes_the_loop_and_releases_the_lock(env: Env) -> None:
-    """Stop over HTTP: the client goes away while the next step of the loop is still running."""
-    env.loop.gate = threading.Event()
-    gate = env.loop.gate
+def ask_then_leave(
+    env: Env, observe: Callable[[], dict[str, Any]]
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """POST /api/chat/ask as uvicorn runs it; the client goes away after the first text line.
+
+    ``observe`` runs right after the app returns, before the event loop runs anything else.
+    """
     cookie = env.client.cookies.get(security.COOKIE)
     assert cookie
     body = json.dumps({"question": QUESTION}).encode()
@@ -375,8 +405,6 @@ def test_client_disconnect_closes_the_loop_and_releases_the_lock(env: Env) -> No
                 asked = True
                 return {"type": "http.request", "body": body, "more_body": False}
             await text_seen.wait()
-            # the next stream event arrives just after the client has gone
-            threading.Timer(0.2, gate.set).start()
             return {"type": "http.disconnect"}
 
         async def send(message: Message) -> None:
@@ -385,21 +413,60 @@ def test_client_disconnect_closes_the_loop_and_releases_the_lock(env: Env) -> No
                 text_seen.set()
 
         await env.app(scope, receive, send)
-        # right after the app returns, before the event loop gets to run anything else
-        state["closed"] = env.loop.closed
-        state["locked"] = ASK_LOCK.locked()
+        state.update(observe())
         return sent
 
     sent = anyio.run(call)
     chunks = b"".join(m.get("body", b"") for m in sent if m["type"] == "http.response.body")
-    events = [json.loads(line) for line in chunks.decode().splitlines()]
+    return [json.loads(line) for line in chunks.decode().splitlines()], state
+
+
+def test_client_disconnect_closes_the_loop_and_releases_the_lock(env: Env) -> None:
+    """Stop over HTTP: the client goes away while the loop waits for the next event."""
+    env.loop.hang = True
+    events, state = ask_then_leave(
+        env,
+        lambda: {
+            "cancelled": env.loop.cancelled,
+            "closed": env.loop.closed,
+            "locked": ASK_LOCK.locked(),
+        },
+    )
     assert events[0]["type"] == "thread"
     assert events[1:] == [{"type": "text", "text": "Die Prüfung "}]  # the client has gone
-    assert state == {"closed": True, "locked": False}
+    assert state == {"cancelled": True, "closed": True, "locked": False}
     tid = events[0]["id"]
     assert [t["role"] for t in turns(env.engine, tid)] == ["user"]
+    env.loop.hang = False
     again = env.client.post("/api/chat/ask", json={"thread_id": tid, "question": QUESTION})
     assert again.status_code == 200 and lines(again)[-1] == {"type": "done"}
+
+
+def test_stop_while_claude_thinks_closes_the_anthropic_stream(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The real loop: the client goes away while Anthropic sends nothing (Claude thinks). The read
+    is cancelled and the Anthropic response closed before the app returns; on a server that closes
+    the connection, so Anthropic stops generating and billing."""
+    monkeypatch.setattr(ai_chat, "answer", REAL_ANSWER)
+    hang = sse.hang("Die Prüfung ")
+    env.script.replies.append(hang)
+    events, state = ask_then_leave(
+        env, lambda: {"closed": hang.closed, "locked": ASK_LOCK.locked()}
+    )
+    assert events[1:] == [{"type": "text", "text": "Die Prüfung "}]
+    assert state == {"closed": True, "locked": False}
+    assert len(env.requests) == 1
+    tid = events[0]["id"]
+    assert [t["role"] for t in turns(env.engine, tid)] == ["user"]
+    with Session(env.engine) as s:
+        assert store.usage_month(s, NOW)["answers"] == 0
+
+
+async def no_events() -> AsyncGenerator[dict[str, Any], None]:
+    events: list[dict[str, Any]] = []
+    for event in events:
+        yield event
 
 
 async def _call_response(send_fails_on: str | None, disconnect_first: bool = False) -> None:
@@ -407,7 +474,7 @@ async def _call_response(send_fails_on: str | None, disconnect_first: bool = Fal
     assert ASK_LOCK.acquire(blocking=False)
     lease = api_chat.Lease()
     response = api_chat.NdjsonResponse(
-        api_chat.ndjson({"type": "thread", "id": 1, "title": "t"}, iter(()), lease), lease
+        api_chat.ndjson({"type": "thread", "id": 1, "title": "t"}, no_events(), lease), lease
     )
 
     async def receive() -> Message:
@@ -434,7 +501,7 @@ def test_the_lock_is_released_once_when_the_generator_never_started() -> None:
         assert ASK_LOCK.acquire(blocking=False)
         lease = api_chat.Lease()
         response = api_chat.NdjsonResponse(
-            api_chat.ndjson({"type": "thread"}, iter(()), lease), lease
+            api_chat.ndjson({"type": "thread"}, no_events(), lease), lease
         )
         await response._content.aclose()  # unstarted: no ``finally`` runs
         assert ASK_LOCK.locked()

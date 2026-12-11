@@ -62,7 +62,17 @@ def seed_thread(engine: Engine) -> int:
         store.add_question(s, thread.id, "Was steht an?", blocks, now=NOW)
         answer = [{"type": "text", "text": "Nichts."}]
         store.add_round(
-            s, thread.id, answer, "Nichts.", [], None, "m", Usage(10, 2, 3, 4), None, now=NOW
+            s,
+            thread.id,
+            answer,
+            "Nichts.",
+            [],
+            None,
+            "m",
+            Usage(10, 2, 3, 4),
+            None,
+            ends=True,
+            now=NOW,
         )
         return thread.id
 

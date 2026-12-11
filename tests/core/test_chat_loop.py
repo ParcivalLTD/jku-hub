@@ -12,6 +12,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+import anyio
 import httpx2
 import keyring
 import pytest
@@ -86,17 +87,16 @@ def ask(
             thread_id = thread.id
         store.add_question(s, thread_id, question, chat.question_blocks(question, NOW), now=NOW)
     script = Script(list(replies))
-    events = list(
-        chat.answer(
-            env.app,
-            script.client(),
-            env.engine,
-            thread_id,
-            model=model,
-            effort="high",
-            now=lambda: NOW,
+    client = script.client()
+
+    async def drain() -> list[dict[str, Any]]:
+        events = chat.answer(
+            env.app, client, env.engine, thread_id, model=model, effort="high", now=lambda: NOW
         )
-    )
+        return [event async for event in events]
+
+    events = anyio.run(drain)
+    assert client.is_closed()
     return Run(events, script, thread_id)
 
 
@@ -261,6 +261,8 @@ def test_refusal_and_cut_off_end_with_a_notice(env: Env, stop_reason: str, notic
     turn = view(env, run.thread_id)[1]
     assert turn["text"] == "Die Antwort" and turn["notice"] == notice
     assert usage(env)["answers"] == 1
+    kind = "refused" if stop_reason == "refusal" else "answer"
+    assert [k for k, _ in stored(env, run.thread_id)] == ["question", kind]
 
 
 @pytest.mark.parametrize(
@@ -274,21 +276,28 @@ def test_a_dangling_tool_use_is_answered_with_an_error_result(
         "Was steht an?",
         stream(text("Ich schaue"), tool_use("tu_1", "deadlines"), stop_reason=stop_reason),
     )
+    # no tool event: the tool never runs
     assert run.events == [
         {"type": "text", "text": "Ich schaue"},
-        {"type": "tool", "label": "Deadlines"},
         {"type": "notice", "text": notice},
     ]
-    assert len(run.bodies) == 1  # the tool is not run
-    assert stored(env, run.thread_id)[-1] == (
-        "tool_results",
-        [{"type": "tool_result", "tool_use_id": "tu_1", "content": chat.NOT_RUN, "is_error": True}],
-    )
+    assert len(run.bodies) == 1
+    not_run = {"type": "tool_result", "tool_use_id": "tu_1", "content": chat.NOT_RUN}
+    assert stored(env, run.thread_id)[-1] == ("not_run", [{**not_run, "is_error": True}])
+    assert view(env, run.thread_id)[1]["tools"] == []
+    assert usage(env)["answers"] == 1  # it ended the answer
     nxt = ask(env, "Und morgen?", sse.answer("Nichts."), thread_id=run.thread_id)
     assert nxt.events == [{"type": "text", "text": "Nichts."}]
     messages = nxt.bodies[0]["messages"]
     assert_valid(messages)
-    assert messages[-1]["content"][1] == {"type": "text", "text": "Und morgen?"}
+    assert messages[-1]["content"][-1] == {"type": "text", "text": "Und morgen?"}
+    if stop_reason == "refusal":  # a declined answer is never sent again
+        assert [m["role"] for m in messages] == ["user"]
+    else:  # a cut-off one stays as context, its tool call answered with an error
+        assert [m["role"] for m in messages] == ["user", "assistant", "user"]
+        assert messages[1]["content"][0] == {"type": "text", "text": "Ich schaue"}
+        assert set(results_of(messages[2])) == {"tu_1"}
+    assert usage(env)["answers"] == 2
 
 
 # --- fallback -----------------------------------------------------------------------------
@@ -306,6 +315,9 @@ def test_before_a_fallback_only_text_and_fallback_blocks_are_kept(env: Env) -> N
         ),
     )
     assert texts(run.events) == "Teil A.\n\nTeil B."
+    # the call dropped at the fallback boundary never runs, so it gets no tool event or chip
+    assert not [e for e in run.events if e["type"] == "tool"]
+    assert view(env, run.thread_id)[1]["tools"] == []
     kind, blocks = stored(env, run.thread_id)[-1]
     assert kind == "answer"
     assert [b["type"] for b in blocks] == ["text", "fallback", "text"]
@@ -347,10 +359,8 @@ def test_bad_tool_json_is_retried(env: Env) -> None:
         tool_round(("tu_1", "deadlines", BAD_JSON)),
         sse.answer("Fertig."),
     )
-    assert run.events == [
-        {"type": "tool", "label": "Deadlines"},
-        {"type": "text", "text": "Fertig."},
-    ]
+    # the unreadable call never runs, so it gets no tool event
+    assert run.events == [{"type": "text", "text": "Fertig."}]
     assert run.bodies[0] == run.bodies[1]  # the same round asked again
     assert [k for k, _ in stored(env, run.thread_id)] == ["question", "answer"]
 
@@ -371,7 +381,6 @@ def test_bad_tool_json_after_streamed_text_is_not_retried(env: Env) -> None:
     assert len(run.bodies) == 1
     assert run.events == [
         {"type": "text", "text": "Moment."},
-        {"type": "tool", "label": "Deadlines"},
         {"type": "error", "message": chat.UNREADABLE},
     ]
     assert [k for k, _ in stored(env, run.thread_id)] == ["question"]
@@ -470,7 +479,8 @@ def test_a_tool_use_in_the_last_request_is_not_run(env: Env) -> None:
     run = ask(env, "Was steht an?", *rounds)  # a ninth request would fail the script
     assert len(run.bodies) == chat.MAX_REQUESTS
     kind, results = stored(env, run.thread_id)[-1]
-    assert kind == "tool_results" and results[0]["is_error"] is True
+    assert kind == "not_run" and results[0]["is_error"] is True
+    assert usage(env)["answers"] == 1
 
 
 @pytest.mark.parametrize(
@@ -560,19 +570,26 @@ def test_an_empty_refusal_is_not_replayed_in_the_next_question(env: Env) -> None
 
 
 def test_usage_is_counted_when_the_thread_is_deleted_mid_answer(env: Env) -> None:
+    def now() -> datetime:
+        return NOW
+
     with Session(env.engine) as s:
         thread = store.create_thread(s, "Was steht an?", now=NOW)
         assert thread.id is not None
         thread_id = thread.id
         store.add_question(s, thread_id, "Was steht an?", chat.question_blocks("?", NOW), now=NOW)
     script = Script([sse.answer("Nichts.")])
-    events = chat.answer(
-        env.app, script.client(), env.engine, thread_id, model=MODEL, effort="high", now=lambda: NOW
-    )
-    seen = [next(events)]
-    with Session(env.engine) as s:
-        assert store.delete_thread(s, thread_id)
-    seen += list(events)
+
+    async def delete_mid_answer() -> list[dict[str, Any]]:
+        events = chat.answer(
+            env.app, script.client(), env.engine, thread_id, model=MODEL, effort="high", now=now
+        )
+        seen = [await anext(events)]
+        with Session(env.engine) as s:
+            assert store.delete_thread(s, thread_id)
+        return seen + [event async for event in events]
+
+    seen = anyio.run(delete_mid_answer)
     assert seen[-1] == {"type": "error", "message": chat.DELETED}
     assert chat.DELETED == "This conversation was deleted while Claude was answering."
     assert usage(env) == {
@@ -582,3 +599,74 @@ def test_usage_is_counted_when_the_thread_is_deleted_mid_answer(env: Env) -> Non
         "cache_read_tokens": 50,
         "cache_write_tokens": 5,
     }
+
+
+def test_an_answer_with_text_that_was_declined_is_not_replayed(env: Env) -> None:
+    first_run = ask(env, "Was steht an?", sse.answer("Hier ist", stop_reason="refusal"))
+    assert view(env, first_run.thread_id)[1]["text"] == "Hier ist"  # still shown
+    second = ask(env, "Und morgen?", sse.answer("Nichts."), thread_id=first_run.thread_id)
+    assert [m["role"] for m in second.bodies[0]["messages"]] == ["user"]
+
+
+def test_a_cut_off_answer_is_replayed_as_context(env: Env) -> None:
+    first_run = ask(env, "Was steht an?", sse.answer("Erstens", stop_reason="max_tokens"))
+    second = ask(env, "Weiter?", sse.answer("Zweitens."), thread_id=first_run.thread_id)
+    messages = second.bodies[0]["messages"]
+    assert_valid(messages)
+    assert messages[1] == {"role": "assistant", "content": [{"type": "text", "text": "Erstens"}]}
+
+
+# --- Stop ---------------------------------------------------------------------------------
+
+
+def start(env: Env, question: str) -> int:
+    with Session(env.engine) as s:
+        thread = store.create_thread(s, question, now=NOW)
+        assert thread.id is not None
+        store.add_question(s, thread.id, question, chat.question_blocks(question, NOW), now=NOW)
+        return thread.id
+
+
+def test_stop_while_waiting_for_anthropic_closes_the_stream_at_once(env: Env) -> None:
+    """Stop while Claude thinks (nothing new is shown): cancelling the wait for the next event
+    cancels the read itself and closes the response right away, not when the next event arrives,
+    so Anthropic stops generating. Nothing is stored or counted, and the loop is over."""
+    thread_id = start(env, "Was steht an?")
+    hang = sse.hang("Ich schaue ")
+    script = Script([hang])
+    client = script.client()
+
+    async def stop() -> list[dict[str, Any]]:
+        events = chat.answer(
+            env.app, client, env.engine, thread_id, model=MODEL, effort="high", now=lambda: NOW
+        )
+        seen = [await anext(events)]
+        with anyio.move_on_after(0.2) as waiting:
+            seen.append(await anext(events))
+        assert waiting.cancelled_caught
+        assert hang.closed and client.is_closed()  # before anything else runs
+        return seen + [event async for event in events]
+
+    assert anyio.run(stop) == [{"type": "text", "text": "Ich schaue "}]
+    assert [k for k, _ in stored(env, thread_id)] == ["question"]
+    assert usage(env)["answers"] == 0 and usage(env)["input_tokens"] == 0
+
+
+def test_closing_the_loop_closes_the_stream(env: Env) -> None:
+    """Stop while the endpoint waits at a line (the loop is closed at its ``yield``)."""
+    thread_id = start(env, "Was steht an?")
+    hang = sse.hang("Ich schaue ")
+    script = Script([hang])
+    client = script.client()
+
+    async def close() -> dict[str, Any]:
+        events = chat.answer(
+            env.app, client, env.engine, thread_id, model=MODEL, effort="high", now=lambda: NOW
+        )
+        first_event = await anext(events)
+        await events.aclose()
+        return first_event
+
+    assert anyio.run(close) == {"type": "text", "text": "Ich schaue "}
+    assert hang.closed and client.is_closed()
+    assert [k for k, _ in stored(env, thread_id)] == ["question"]

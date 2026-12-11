@@ -59,6 +59,7 @@ def tool_round(s: Session, thread_id: int, n: int, at: datetime = NOW) -> None:
         MODEL,
         Usage(100, 10, 50, 5),
         tool_results(n),
+        ends=False,
         now=at,
     )
 
@@ -67,8 +68,22 @@ def final_round(
     s: Session, thread_id: int, text: str, at: datetime = NOW, notice: str | None = None
 ) -> None:
     store.add_round(
-        s, thread_id, answer(text), text, [], notice, MODEL, Usage(200, 20, 0, 0), None, now=at
+        s,
+        thread_id,
+        answer(text),
+        text,
+        [],
+        notice,
+        MODEL,
+        Usage(200, 20, 0, 0),
+        None,
+        ends=True,
+        now=at,
     )
+
+
+def not_run(n: int) -> list[dict[str, Any]]:
+    return [{"type": "tool_result", "tool_use_id": f"t{n}", "content": "Not run", "is_error": True}]
 
 
 def new_thread(s: Session, text: str = "Was steht an?") -> int:
@@ -126,7 +141,17 @@ def test_a_failed_round_stores_nothing(engine: Engine) -> None:
         broken = [{"type": "tool_result", "tool_use_id": "t1", "content": object()}]
         with pytest.raises(TypeError):
             store.add_round(
-                s, tid, tool_use(1), "", ["Deadlines"], None, MODEL, Usage(1, 1), broken, now=later
+                s,
+                tid,
+                tool_use(1),
+                "",
+                ["Deadlines"],
+                None,
+                MODEL,
+                Usage(1, 1),
+                broken,
+                ends=False,
+                now=later,
             )
         # the session is still usable
         final_round(s, tid, "Nichts.", at=NOW + timedelta(minutes=6))
@@ -178,6 +203,86 @@ def test_unanswered_questions_are_left_out_of_history_but_shown(engine: Engine) 
             ("assistant", "Let me look.\n\nAntwort vier"),
             ("user", "Fünf"),
         ]
+
+
+def test_a_cut_off_answer_is_sent_again_with_its_tool_calls_answered(engine: Engine) -> None:
+    """Cut off while calling a tool: the call gets an error result, the partial answer stays as
+    context, and the error result and the next question are one user message."""
+    with Session(engine) as s:
+        tid = new_thread(s)
+        ask(s, tid, "Eins")
+        store.add_round(
+            s,
+            tid,
+            tool_use(1),
+            "Let me look.",
+            [],
+            "Cut off.",
+            MODEL,
+            Usage(100, 32_000),
+            not_run(1),
+            ends=True,
+            now=NOW,
+        )
+        assert store.usage_month(s, NOW)["answers"] == 1
+        ask(s, tid, "Zwei")
+        assert store.history(s, tid) == [
+            {"role": "user", "content": question("Eins")},
+            {"role": "assistant", "content": tool_use(1)},
+            {"role": "user", "content": not_run(1) + question("Zwei")},
+        ]
+        kinds = [m.kind for m in s.exec(select(ChatMessage).order_by(col(ChatMessage.id))).all()]
+        assert kinds == ["question", "answer", "not_run", "question"]
+        turn = store.thread_view(s, tid)["turns"][1]
+        assert (turn["text"], turn["tools"], turn["notice"]) == ("Let me look.", [], "Cut off.")
+
+
+@pytest.mark.parametrize("with_tool_call", [False, True])
+def test_a_declined_answer_is_never_sent_again(engine: Engine, with_tool_call: bool) -> None:
+    with Session(engine) as s:
+        tid = new_thread(s)
+        ask(s, tid, "Eins")
+        final_round(s, tid, "Antwort eins")
+        ask(s, tid, "Zwei")
+        tool_round(s, tid, 2)
+        blocks = tool_use(3) if with_tool_call else answer("Teil")
+        store.add_round(
+            s,
+            tid,
+            blocks,
+            "Teil",
+            [],
+            "Declined.",
+            MODEL,
+            Usage(100, 5),
+            not_run(3) if with_tool_call else None,
+            ends=True,
+            refused=True,
+            now=NOW,
+        )
+        assert store.usage_month(s, NOW)["answers"] == 2
+        ask(s, tid, "Drei")
+        assert store.history(s, tid) == [
+            {"role": "user", "content": question("Eins")},
+            {"role": "assistant", "content": answer("Antwort eins")},
+            {"role": "user", "content": question("Drei")},
+        ]
+        turn = store.thread_view(s, tid)["turns"][3]
+        assert turn["role"] == "assistant" and turn["notice"] == "Declined."
+        assert turn["text"] == "Let me look.\n\nTeil"
+
+
+def test_a_round_that_goes_on_needs_its_tool_results(engine: Engine) -> None:
+    with Session(engine) as s:
+        tid = new_thread(s)
+        ask(s, tid, "Eins")
+        with pytest.raises(ValueError, match="results of its tools"):
+            store.add_round(
+                s, tid, tool_use(1), "", [], None, MODEL, Usage(1, 1), None, ends=False, now=NOW
+            )
+        kinds = [m.kind for m in s.exec(select(ChatMessage)).all()]
+        assert kinds == ["question"]
+        assert store.usage_month(s, NOW)["input_tokens"] == 0
 
 
 def test_view_joins_the_rounds_of_an_answer(engine: Engine) -> None:

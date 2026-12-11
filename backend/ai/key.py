@@ -35,3 +35,10 @@ def make_client(api_key: str, http_client: httpx2.Client | None = None) -> anthr
     neither ANTHROPIC_BASE_URL nor a profile's base URL can send the key elsewhere.
     """
     return anthropic.Anthropic(api_key=api_key, base_url=API_URL, http_client=http_client)
+
+
+def make_async_client(
+    api_key: str, http_client: httpx2.AsyncClient | None = None
+) -> anthropic.AsyncAnthropic:
+    """``make_client`` for the chat, which streams asynchronously so that Stop can cancel a read."""
+    return anthropic.AsyncAnthropic(api_key=api_key, base_url=API_URL, http_client=http_client)

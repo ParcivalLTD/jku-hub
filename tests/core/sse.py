@@ -6,19 +6,22 @@
 ``content_block_stop``, then ``message_delta`` (stop reason, usage) and ``message_stop``.
 
 ``Script`` is the transport handler: it serves its replies in order (a stream, an error status
-with a JSON error body, or an exception to raise) and records every request. No network.
+with a JSON error body, an exception to raise, or a ``Hang``) and records every request. No
+network.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
 import anthropic
+import anyio
 import httpx2
 
-from backend.ai.key import make_client
+from backend.ai.key import make_async_client
 
 KEY = "sk-test"
 MODEL = "claude-opus-5-5"
@@ -147,7 +150,30 @@ def status(code: int) -> Status:
     return Status(code, ERROR_TYPES[code])
 
 
-Reply = bytes | Status | Exception
+class Hang(httpx2.AsyncByteStream):
+    """A response body that sends ``head`` and then waits for ever, as while Claude thinks or
+    writes a long tool input. ``closed``: the app closed the response, which on a real connection
+    closes the socket, so Anthropic stops generating."""
+
+    def __init__(self, head: bytes) -> None:
+        self.head = head
+        self.closed = False
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        yield self.head
+        await anyio.sleep_forever()
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+def hang(*chunks: str) -> Hang:
+    """A response that streams a text block's ``chunks`` and then waits."""
+    full = stream(text(*chunks)).decode()
+    return Hang(full[: full.index("event: content_block_stop")].encode())
+
+
+Reply = bytes | Status | Exception | Hang
 
 
 @dataclass
@@ -168,6 +194,9 @@ class Script:
         reply = self.replies[len(self.requests) - 1]
         if isinstance(reply, Exception):
             raise reply
+        if isinstance(reply, Hang):
+            headers = {"content-type": "text/event-stream"}
+            return httpx2.Response(200, stream=reply, headers=headers, request=request)
         if isinstance(reply, Status):
             body = {"type": "error", "error": {"type": reply.type, "message": reply.message}}
             return httpx2.Response(reply.code, json=body, request=request)
@@ -175,7 +204,7 @@ class Script:
             200, content=reply, headers={"content-type": "text/event-stream"}, request=request
         )
 
-    def client(self) -> anthropic.Anthropic:
-        """The app's client (``make_client``) on this transport, without retries."""
-        http = httpx2.Client(transport=httpx2.MockTransport(self))
-        return make_client(KEY, http_client=http).with_options(max_retries=0)
+    def client(self) -> anthropic.AsyncAnthropic:
+        """The chat's client (``make_async_client``) on this transport, without retries."""
+        http = httpx2.AsyncClient(transport=httpx2.MockTransport(self))
+        return make_async_client(KEY, http_client=http).with_options(max_retries=0)

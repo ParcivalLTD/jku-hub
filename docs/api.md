@@ -287,7 +287,7 @@ type ChatThreadInfo = { id: number; title: string; updated_at: string };
 type ChatTurn =
   | { role: "user"; text: string; at: string }
   | { role: "assistant"; text: string;         // Markdown subset: paragraphs, lists, **bold**, *italic*, `code`, headings, links
-      tools: string[];                         // tool labels in the order first used, e.g. ["Deadlines", "Exams"]
+      tools: string[];                         // labels of the tools that ran, in the order first used, e.g. ["Deadlines", "Exams"]
       notice: string | null;                   // e.g. "The answer was cut off." / "Claude declined to answer this."
       at: string };
 type ChatThread = { id: number; title: string; turns: ChatTurn[] };   // a question may have no answer (failed or stopped)
@@ -295,7 +295,7 @@ type ChatThread = { id: number; title: string; turns: ChatTurn[] };   // a quest
 // POST /api/chat/ask answers with one JSON object per line (application/x-ndjson):
 type ChatEvent =
   | { type: "thread"; id: number; title: string }   // always the first line (a new thread is created when thread_id is null)
-  | { type: "tool"; label: string }                 // the model reads data, e.g. "Deadlines"
+  | { type: "tool"; label: string }                 // the model reads data now, e.g. "Deadlines" (once per label; none for a read that never runs)
   | { type: "text"; text: string }                  // the next piece of the answer; append in order
   | { type: "notice"; text: string }                // shown under the answer, e.g. cut off or declined
   | { type: "error"; message: string }              // the answer failed; the question stays saved, the partial answer does not
@@ -314,10 +314,15 @@ Tool labels: `Today`, `Week`, `Deadlines`, `Exams`, `Grades`, `Study progress`, 
 `What's new`, `Search`, `Mensa`, `Study plan`, `Study time`, `Rooms`, `Sync status`.
 Text pieces of separate answer blocks (before and after the model read data) arrive joined by a
 blank line, exactly as `ChatTurn.text` stores them. Closing the stream (a Stop button) stops the
-answer: what Claude was still writing is not saved, the question is. At most 8 rounds of reading
-data per question; the last round must answer. A question without a finished answer (stopped, failed, or an empty
-refusal) stays in the thread but is not sent to Claude again with later questions. Usage is counted
-per calendar month (Europe/Vienna) in its own table, so deleting a conversation keeps its usage.
+answer: the connection to Anthropic is closed at once, also while Claude is still thinking and
+nothing new is shown, so Anthropic stops generating. What Claude was still writing is not saved, the
+question is. At most 8 rounds of reading data per question; the last round must answer.
+
+A question without an answer (stopped or failed) and a declined answer stay in the thread but are
+not sent to Claude again with later questions. A cut-off answer is sent again as context (a data
+read it had asked for gets a "not run" error result). Usage is counted per calendar month
+(Europe/Vienna) in its own table, so deleting a conversation keeps its usage; `answers` counts every
+answer that ended, also a cut-off or declined one.
 
 ## Moodle file downloads (per course, only on request)
 
