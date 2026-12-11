@@ -13,6 +13,7 @@
   import Rail from '#lib/components/Rail.svelte';
   import TabBar from '#lib/components/TabBar.svelte';
   import TimerIndicator from '#lib/components/TimerIndicator.svelte';
+  import { logout } from '#lib/components/session.svelte.ts';
   import type { ChatThreadInfo } from '#lib/api/types.ts';
   import { IDLE, isTyping, step, type GoTarget } from '#lib/shortcuts.ts';
   import { chat, chatThreads } from '#lib/state/chat.svelte.ts';
@@ -62,6 +63,11 @@
   // bar with a More sheet. Only one of them exists at a time, so that the search field (in the
   // rail's search panel or in the sheet) and its id stay unique.
   const wide = new MediaQuery('min-width: 64rem');
+  /** A logout that failed on a wide screen: the rail's More menu may be closed by now. */
+  const logoutFailed = $derived(wide.current && logout.error !== null);
+  const banners = $derived(
+    offline.active || updated.current || connectors.needsLogin || logoutFailed,
+  );
   /** The page fills the height and scrolls inside itself (see App.PageData). */
   const fullHeight = $derived(page.data.fullHeight === true);
 
@@ -185,12 +191,7 @@
 
 <div class={['flex flex-col', fullHeight ? 'h-dvh' : 'min-h-dvh', wide.current && 'pl-[104px]']}>
   <!-- Glass cards at the top of the content column, below the floating buttons' band. -->
-  <div
-    class={[
-      'mx-auto w-full max-w-6xl space-y-2 px-4 lg:px-8',
-      (offline.active || updated.current || connectors.needsLogin) && 'pt-[4.5rem]',
-    ]}
-  >
+  <div class={['mx-auto w-full max-w-6xl space-y-2 px-4 lg:px-8', banners && 'pt-[4.5rem]']}>
     <div role="status" class="space-y-2">
       {#if offline.active}
         <div class="card flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
@@ -218,6 +219,13 @@
         </div>
       {/if}
     </div>
+
+    {#if logoutFailed}
+      <div role="alert" class="card flex items-center gap-3 px-4 py-2.5 text-sm">
+        <span class="text-bad"><Icon name="alert" size="1.15rem" /></span>
+        <p class="min-w-0 flex-1 font-medium">{logout.error}</p>
+      </div>
+    {/if}
 
     {#if connectors.needsLogin}
       <div class="card flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
@@ -248,7 +256,11 @@
     {:else}
       <!-- Clear of the floating tab bar on narrow screens (--tabbar-space is 0 on wide ones). -->
       <div
-        class="mx-auto w-full max-w-6xl px-4 pt-5 pb-[calc(1.25rem+var(--tabbar-space))] lg:px-8 lg:pt-7 lg:pb-7"
+        class={[
+          'mx-auto w-full max-w-6xl px-4 pb-[calc(1.25rem+var(--tabbar-space))] lg:px-8 lg:pt-7 lg:pb-7',
+          // Below 64rem the floating buttons sit in the top band: start below them.
+          banners ? 'pt-5' : 'pt-[4.5rem]',
+        ]}
       >
         {@render children()}
       </div>

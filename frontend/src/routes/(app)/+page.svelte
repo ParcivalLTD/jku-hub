@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { api } from '#lib/api/client.ts';
   import type { ChatStatus } from '#lib/api/types.ts';
   import {
@@ -34,6 +35,8 @@
 
   // -- glance: the same GET /api/today as the Today page; the visit is only recorded there ---
   const data = $derived(today.resource.data);
+  /** A phone: the glance widgets go above the suggestions, in the DOM too, for the focus order. */
+  const narrow = new MediaQuery('width < 40rem');
   const view = $derived(data ? glance(data, clock.minute, todayNews.view?.news ?? null) : null);
   const next = $derived(data ? nowAndNext(data.today, data.next_event, clock.now) : null);
   const nextEvent = $derived(next ? (next.running[0] ?? next.next) : null);
@@ -143,6 +146,50 @@
   });
 </script>
 
+{#snippet glanceSection()}
+  <!-- Glance: each card asks about what it shows ------------------------------------>
+  <section class="glance" aria-label="At a glance">
+    {#if view}
+      <ul class="widgets">
+        {#each widgets as widget (widget.key)}
+          <li class="flex">
+            {#if noKey}
+              <div class="widget card block w-full text-left text-ink">
+                {@render widgetBody(widget)}
+              </div>
+            {:else}
+              <button
+                type="button"
+                class="widget card block w-full text-left text-ink disabled:cursor-not-allowed"
+                aria-label="{widget.label}. Ask Claude: {widget.question}"
+                aria-describedby="glance-{widget.key}"
+                disabled={chat.streaming}
+                onclick={() => ask(widget.question)}
+              >
+                {@render widgetBody(widget)}
+              </button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {:else if today.resource.error}
+      <p class="flex flex-wrap items-center gap-2 text-sm text-bad" role="alert">
+        <Icon name="alert" />Could not load today’s overview. {today.resource.error}
+        <button type="button" class="btn btn-quiet px-1.5 py-0.5" onclick={() => today.load()}>
+          Try again
+        </button>
+      </p>
+    {:else}
+      <div class="widgets" role="status">
+        <span class="sr-only">Loading today’s overview…</span>
+        {#each [0, 1, 2] as i (i)}
+          <div class="card h-32 animate-pulse rounded-3xl bg-sunken"></div>
+        {/each}
+      </div>
+    {/if}
+  </section>
+{/snippet}
+
 <svelte:head><title>Ask · JKU Hub</title></svelte:head>
 
 {#snippet widgetBody(widget: Widget)}
@@ -191,6 +238,8 @@
 
   {#if !asking}
     <div class="column rest flex flex-col gap-7">
+      {#if narrow.current}{@render glanceSection()}{/if}
+
       <!-- Suggestions or setup -------------------------------------------------------->
       {#if noKey}
         <section aria-labelledby="setup" class="card space-y-3 rounded-3xl px-5 py-4">
@@ -231,47 +280,7 @@
         </section>
       {/if}
 
-      <!-- Glance: each card asks about what it shows ------------------------------------>
-      <section class="glance" aria-label="At a glance">
-        {#if view}
-          <ul class="widgets">
-            {#each widgets as widget (widget.key)}
-              <li class="flex">
-                {#if noKey}
-                  <div class="widget card block w-full text-left text-ink">
-                    {@render widgetBody(widget)}
-                  </div>
-                {:else}
-                  <button
-                    type="button"
-                    class="widget card block w-full text-left text-ink disabled:cursor-not-allowed"
-                    aria-label="{widget.label}. Ask Claude: {widget.question}"
-                    aria-describedby="glance-{widget.key}"
-                    disabled={chat.streaming}
-                    onclick={() => ask(widget.question)}
-                  >
-                    {@render widgetBody(widget)}
-                  </button>
-                {/if}
-              </li>
-            {/each}
-          </ul>
-        {:else if today.resource.error}
-          <p class="flex flex-wrap items-center gap-2 text-sm text-bad" role="alert">
-            <Icon name="alert" />Could not load today’s overview. {today.resource.error}
-            <button type="button" class="btn btn-quiet px-1.5 py-0.5" onclick={() => today.load()}>
-              Try again
-            </button>
-          </p>
-        {:else}
-          <div class="widgets" role="status">
-            <span class="sr-only">Loading today’s overview…</span>
-            {#each [0, 1, 2] as i (i)}
-              <div class="card h-32 animate-pulse rounded-3xl bg-sunken"></div>
-            {/each}
-          </div>
-        {/if}
-      </section>
+      {#if !narrow.current}{@render glanceSection()}{/if}
     </div>
   {/if}
 </div>
@@ -358,13 +367,9 @@
     }
   }
 
-  /* A phone: the glance widgets first, above the fold, and the suggestions as one row that
-     scrolls sideways, fading out at the right edge. The DOM order stays as on a wide screen. */
+  /* A phone: the glance widgets come first (see `narrow`), and the suggestions are one row that
+     scrolls sideways, fading out at the right edge. */
   @media (width < 40rem) {
-    .glance {
-      order: -1;
-    }
-
     .chips {
       flex-wrap: nowrap;
       /* To the screen's edges, with room for the chips' shadow and the fade. */

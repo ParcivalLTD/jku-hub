@@ -307,8 +307,11 @@
     }
   }
 
+  /* As specific as the rule that turns the sheen on, and later, so that it wins. (A
+     "not (prefers-reduced-transparency)" in the query above would turn the sheen off in browsers
+     that don't know the feature.) */
   @media (prefers-reduced-transparency: reduce) {
-    :is(.glass, .card) {
+    :root:root :is(.glass, .card) {
       background-image: none;
     }
   }

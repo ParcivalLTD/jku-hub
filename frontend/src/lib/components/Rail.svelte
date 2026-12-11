@@ -164,7 +164,7 @@
         ></span>
       {/if}
     </button>
-    {@render place(SETTINGS)}
+    <ul class="flex flex-col">{@render place(SETTINGS)}</ul>
     <button
       bind:this={moreButton}
       type="button"
@@ -215,6 +215,8 @@
     aria-haspopup="dialog"
     onclick={() => {
       moreOpen = false;
+      // The dialog gives the focus back to what had it: the More button, not this hidden item.
+      moreButton?.focus();
       onhelp();
     }}
   >
@@ -232,9 +234,7 @@
   >
     <Icon name="out" size="1.25rem" />{logout.busy ? 'Logging out…' : 'Log out'}
   </button>
-  {#if logout.error}
-    <p role="alert" class="px-3 pb-1 text-sm font-medium text-bad">{logout.error}</p>
-  {/if}
+  <!-- A failed logout is shown in the layout, where it stays after this menu closes. -->
 </Popover>
 
 <style>
