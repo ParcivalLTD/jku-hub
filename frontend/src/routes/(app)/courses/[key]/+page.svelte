@@ -139,7 +139,7 @@
         <h2 id="deadlines" class="section-label mb-2">Deadlines</h2>
         <div class="card grouped">
           {#if deadlines.open.length > 0}
-            <ul class="divide-y divide-line">
+            <ul>
               {#each deadlines.open as deadline (deadline.id)}
                 <DeadlineRow {deadline} {actions} showCourse={false} />
               {/each}
@@ -152,7 +152,7 @@
               <summary class="cursor-pointer px-4 py-2 text-sm text-soft">
                 Done, past or hidden ({deadlines.closed.length})
               </summary>
-              <ul class="divide-y divide-line border-t border-line">
+              <ul class="border-t border-line">
                 {#each deadlines.closed as deadline (deadline.id)}
                   <DeadlineRow {deadline} {actions} showCourse={false} />
                 {/each}
@@ -166,7 +166,7 @@
         <h2 id="exams" class="section-label mb-2">Exams</h2>
         <div class="card grouped">
           {#if exams.upcoming.length > 0}
-            <ul class="divide-y divide-line">
+            <ul>
               {#each exams.upcoming as exam (exam.id)}
                 <ExamItem {exam} linked={false} onregister={register} />
               {/each}
@@ -179,7 +179,7 @@
               <summary class="cursor-pointer px-4 py-2 text-sm text-soft">
                 Past exams ({exams.past.length})
               </summary>
-              <ul class="divide-y divide-line border-t border-line">
+              <ul class="border-t border-line">
                 {#each exams.past as exam (exam.id)}
                   <ExamItem {exam} linked={false} onregister={register} />
                 {/each}
@@ -195,7 +195,7 @@
         </h2>
         <div class="card grouped">
           {#if data.grades.length > 0}
-            <ul class="divide-y divide-line">
+            <ul>
               {#each data.grades as grade (grade.id)}
                 <GradeRow {grade} linked={false} showTerm />
               {/each}
