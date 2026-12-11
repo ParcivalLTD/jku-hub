@@ -45,13 +45,13 @@
   {oncancel}
   onclose={onDialogClose}
   class={[
-    'card max-h-[85dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto p-0 text-ink shadow-xl',
+    'card sheet max-h-[85dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto p-0 text-ink shadow-xl',
     placement === 'center' ? 'm-auto' : 'mt-14 mr-3 mb-auto ml-auto',
   ]}
 >
   {#if open}
     <header
-      class="sticky top-0 flex items-center gap-3 border-b border-line bg-card py-2 pr-2 pl-4"
+      class="sheet sticky top-0 z-[1] flex items-center gap-3 border-b border-line py-2 pr-2 pl-4"
     >
       <h2 id={titleId} class="min-w-0 flex-1 font-semibold wrap-anywhere">
         {#if heading}{@render heading()}{:else}{title}{/if}
@@ -68,3 +68,14 @@
     {/if}
   {/if}
 </dialog>
+
+<style>
+  /* Near-opaque, so that text scrolled under the sticky header does not show through it. */
+  .sheet {
+    background-color: color-mix(in srgb, var(--c-card) 12%, var(--c-page));
+  }
+
+  dialog.sheet {
+    border-radius: 22px;
+  }
+</style>
