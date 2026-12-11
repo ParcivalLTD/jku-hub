@@ -574,6 +574,38 @@
     color: var(--c-soft);
   }
 
+  /* A notice inside a page, card or dialog: ink text on a wash, the icon (wrap it in
+     .notice-icon) in the family's colour. Banners above the page use .card instead. */
+  .notice {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 14px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--c-ink);
+  }
+
+  .notice-warn {
+    background: var(--c-warn-wash);
+    --notice-icon: var(--c-warn);
+  }
+
+  .notice-bad {
+    background: var(--c-bad-wash);
+    --notice-icon: var(--c-bad);
+  }
+
+  .notice-accent {
+    background: var(--c-accent-wash);
+    --notice-icon: var(--c-accent);
+  }
+
+  .notice-icon {
+    flex: none;
+    color: var(--notice-icon, var(--c-soft));
+  }
+
   /* Rising into place on arrival; stagger with --rise-delay. On the glass itself, never on a
      wrapper around glass: a fading wrapper cuts the glass off from what it blurs. For such a
      wrapper, .rise-children animates its children instead (they inherit --rise-delay).
