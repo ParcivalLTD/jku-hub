@@ -1,8 +1,8 @@
 // The chat with Claude as the pages show it: greeting, glance cards, composer keys, scrolling.
 
-import type { ChatStatus, Deadline, News, TodayResponse } from './api/types';
+import type { ChatStatus, Deadline, HubEvent, News, TodayResponse } from './api/types';
 import type { ChatView } from './chat/reducer';
-import { minutesOfDay, toMs, type Instant } from './time';
+import { isDateKey, minutesOfDay, toMs, weekdayName, type Instant } from './time';
 
 /** "Good morning" and so on, by the hour on the Vienna wall clock. */
 export function greeting(now: Instant): string {
@@ -11,6 +11,28 @@ export function greeting(now: Instant): string {
   if (hour >= 12 && hour < 18) return 'Good afternoon';
   if (hour >= 18 && hour < 23) return 'Good evening';
   return 'Good night';
+}
+
+const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** "Thursday, 11 December": the date over the greeting, for a Vienna date key. */
+export function longDate(key: string): string {
+  if (!isDateKey(key)) return '';
+  const month = MONTHS_LONG[Number(key.slice(5, 7)) - 1] ?? '';
+  return `${weekdayName(key, 'long')}, ${Number(key.slice(8, 10))} ${month}`;
 }
 
 export const SUGGESTIONS = [
@@ -120,6 +142,29 @@ export function glance(today: TodayResponse, now: Instant, news: News | null = n
     due: dueSoon(today.deadlines_72h, now),
     news: newCount(news ?? today.new_since_last_visit),
   };
+}
+
+// -- what the glance cards ask when they are pressed ------------------------------------------
+
+/** The class card: about the class that is on now or comes next, by its name. */
+export function nextClassQuestion(event: Pick<HubEvent, 'title'> | null, running: boolean): string {
+  if (!event) return 'When is my next class?';
+  return running
+    ? `Tell me about the class I have now: ${event.title}`
+    : `Tell me about my next class: ${event.title}`;
+}
+
+/** The due card: about what is due in the next 72 hours, from the soonest by its name. */
+export function dueQuestion(due: DueGlance): string {
+  const first = due.first[0];
+  if (!first) return "What's due this week?";
+  if (due.count === 1) return `Tell me about my deadline: ${first.title}`;
+  return `Tell me about what's due in the next 72 hours, starting with ${first.title}`;
+}
+
+/** The news card: about what changed since the last visit to Today. */
+export function newsQuestion(count: number): string {
+  return count === 0 ? "What's new in my courses?" : "What's new since my last visit to Today?";
 }
 
 /** Why asking is not possible: the assistant is off. Null while it is on or not known yet. */

@@ -27,10 +27,14 @@
 </script>
 
 <span class="inline-flex items-center gap-1.5">
-  <button type="button" class="btn btn-quiet px-1.5 py-0.5 text-sm" onclick={copy}>
+  <button
+    type="button"
+    class="btn btn-quiet min-h-8 gap-1.5 pointer-coarse:min-h-11 rounded-full px-2.5 py-0 text-[0.8125rem] hover:text-ink"
+    onclick={copy}
+  >
     <Icon name={note?.ok ? 'check' : 'copy'} />{note?.ok ? 'Copied' : 'Copy'}<span class="sr-only">
       {what}
     </span>
   </button>
-  <span role="status" class="text-sm text-warn">{note && !note.ok ? note.text : ''}</span>
+  <span role="status" class="text-[0.8125rem] text-warn">{note && !note.ok ? note.text : ''}</span>
 </span>
