@@ -35,7 +35,8 @@
     </div>
     <div class="-mx-5 mt-1.5">
       {#if old && asOf}
-        <p class="mx-4 mt-1 rounded-lg bg-warn-wash px-3 py-1.5 text-sm text-warn">
+        <p class="notice notice-warn mx-4 mt-1">
+          <span class="notice-icon pt-0.5"><Icon name="alert" /></span>
           Read on {formatDay(dateKey(asOf), clock.today)}, may be out of date
         </p>
       {/if}

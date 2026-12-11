@@ -166,8 +166,8 @@
               </button>
             </div>
             {#if elapsed > MAX_SESSION_MS}
-              <p class="flex gap-2 rounded-lg bg-warn-wash px-3 py-2 text-sm">
-                <span class="pt-0.5 text-warn"><Icon name="alert" /></span>
+              <p class="notice notice-warn">
+                <span class="notice-icon pt-0.5"><Icon name="alert" /></span>
                 Running for more than 12 hours. When it is stopped, it counts as 12 hours.
               </p>
             {/if}

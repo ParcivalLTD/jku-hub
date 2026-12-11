@@ -20,21 +20,28 @@
 <div role="alert" class="fixed right-3 bottom-3 left-3 z-20 space-y-2 sm:left-auto sm:w-96">
   {#each actions.failures as [id, failure] (id)}
     {@const deadline = deadlines.find((d) => d.id === id)}
-    <div class="rounded-lg border border-bad bg-bad-wash px-3 py-2 text-sm shadow-lg">
-      <p class="flex gap-2">
-        <span class="text-bad"><Icon name="alert" size="1.15rem" /></span>
-        <span class="min-w-0 wrap-anywhere">
-          <strong class="font-semibold">“{failure.title}” was {whatFailed(failure)}.</strong>
-          {sentence(failure.message)} It is back to how it was.
-        </span>
-      </p>
-      <div class="mt-2 flex justify-end gap-2">
-        <button type="button" class="btn" onclick={() => actions.dismiss(id)}>Dismiss</button>
-        {#if deadline}
-          <button type="button" class="btn" onclick={() => actions.patch(deadline, failure.patch)}>
-            Try again
-          </button>
-        {/if}
+    <!-- Glass under the wash, so that the page scrolling below does not show through. -->
+    <div class="glass rounded-[14px] shadow-lg">
+      <div class="notice notice-bad block">
+        <p class="flex gap-2">
+          <span class="notice-icon pt-px"><Icon name="alert" size="1.15rem" /></span>
+          <span class="min-w-0 wrap-anywhere">
+            <strong class="font-semibold">“{failure.title}” was {whatFailed(failure)}.</strong>
+            {sentence(failure.message)} It is back to how it was.
+          </span>
+        </p>
+        <div class="mt-2 flex justify-end gap-2">
+          <button type="button" class="btn" onclick={() => actions.dismiss(id)}>Dismiss</button>
+          {#if deadline}
+            <button
+              type="button"
+              class="btn"
+              onclick={() => actions.patch(deadline, failure.patch)}
+            >
+              Try again
+            </button>
+          {/if}
+        </div>
       </div>
     </div>
   {/each}

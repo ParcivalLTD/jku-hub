@@ -226,8 +226,8 @@
   {/if}
 </div>
 
-<div class="mb-6 flex gap-2.5 rounded-2xl border border-line bg-accent-wash px-4 py-3 text-sm">
-  <span class="pt-0.5 text-accent"><Icon name="info" size="1.1rem" /></span>
+<div class="notice notice-accent mb-6">
+  <span class="notice-icon pt-0.5"><Icon name="info" /></span>
   <p>
     <strong class="font-semibold">{LOCAL_PLAN}</strong>
     It registers you for nothing. {OFFER_UNKNOWN} Check KUSSS for what is actually offered.

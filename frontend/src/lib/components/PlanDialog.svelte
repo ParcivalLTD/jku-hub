@@ -40,9 +40,9 @@
           {formatEcts(course.ects)}{plannedFor ? ` · planned for ${plannedFor}` : ''}
         </span>
       </p>
-      <p class="flex gap-2 text-sm text-soft">
-        <span class="pt-0.5 text-faint"><Icon name="info" /></span>
-        <span><strong class="font-semibold text-ink">{LOCAL_PLAN}</strong> {OFFER_UNKNOWN}</span>
+      <p class="notice notice-accent">
+        <span class="notice-icon pt-0.5"><Icon name="info" /></span>
+        <span><strong class="font-semibold">{LOCAL_PLAN}</strong> {OFFER_UNKNOWN}</span>
       </p>
       {#if error}
         <ErrorNotice title="The plan was not changed." message={error} />

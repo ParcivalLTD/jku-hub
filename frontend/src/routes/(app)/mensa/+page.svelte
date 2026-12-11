@@ -54,10 +54,8 @@
 
 {#if data}
   {#if age === 'older' && data.as_of}
-    <p
-      class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-warn-wash px-3 py-2 text-sm"
-    >
-      <span class="text-warn"><Icon name="alert" size="1.1rem" /></span>
+    <p class="notice notice-warn mb-3">
+      <span class="notice-icon pt-0.5"><Icon name="alert" /></span>
       These menus were read on {formatDay(dateKey(data.as_of), clock.today)} and may be out of date.
     </p>
   {/if}
