@@ -65,9 +65,9 @@
   {/if}
 {/snippet}
 
-<h1 class="mb-3 text-xl font-semibold">Rooms</h1>
+<h1 class="large-title mb-6">Rooms</h1>
 
-<form role="search" class="card mb-4 space-y-2 px-4 py-3" {onsubmit}>
+<form role="search" class="card mb-6 space-y-2 px-5 py-4" {onsubmit}>
   <label for="room-query" class="block font-medium">
     Find a hall or building, or look up a room
   </label>
@@ -143,21 +143,21 @@
 {/if}
 
 {#if data}
-  <div class="grid items-start gap-4 lg:grid-cols-2">
+  <div class="grid items-start gap-6 lg:grid-cols-2">
     <section aria-labelledby="halls">
-      <h2 id="halls" class="mb-1.5 font-semibold">
+      <h2 id="halls" class="section-label mb-2">
         Lecture halls
-        <span class="font-normal text-faint">
+        <span class="font-normal tracking-normal normal-case">
           {countText(halls.length, data.halls.length, 'hall', 'halls')}
         </span>
       </h2>
       <div class="card">
         {#if halls.length > 0}
-          <ul class="divide-y divide-line">
+          <ul class="grouped">
             {#each halls as hall, i (i)}
-              <li class="flex flex-wrap items-baseline gap-x-3 px-4 py-2">
+              <li class="grouped-row flex-wrap">
                 <span class="min-w-0 flex-1 basis-48">
-                  <span class="font-medium wrap-anywhere">{hall.name}</span>
+                  <span class="block text-base font-medium wrap-anywhere">{hall.name}</span>
                   {#if hall.code || hall.building_name}
                     <span class="block text-sm wrap-anywhere text-soft">
                       {[hall.code, hall.building_name].filter(Boolean).join(' · ')}
@@ -177,23 +177,25 @@
     </section>
 
     <section aria-labelledby="buildings">
-      <h2 id="buildings" class="mb-1.5 font-semibold">
+      <h2 id="buildings" class="section-label mb-2">
         Buildings
-        <span class="font-normal text-faint">
+        <span class="font-normal tracking-normal normal-case">
           {countText(buildings.length, data.buildings.length, 'building', 'buildings')}
         </span>
       </h2>
       <div class="card">
         {#if buildings.length > 0}
-          <ul class="divide-y divide-line">
+          <ul class="grouped" style:--row-inset="4.375rem">
             {#each buildings as building, i (i)}
-              <li class="flex items-baseline gap-x-3 px-4 py-2">
+              <li class="grouped-row">
                 <span
-                  class="min-w-9 rounded bg-sunken px-1.5 text-center font-mono text-sm font-semibold"
+                  class="min-w-11 rounded-lg bg-accent-wash px-1.5 py-0.5 text-center font-mono text-sm font-semibold text-accent"
                 >
                   {building.prefix}
                 </span>
-                <span class="min-w-0 flex-1 wrap-anywhere">{building.name}</span>
+                <span class="min-w-0 flex-1 text-base font-medium wrap-anywhere">
+                  {building.name}
+                </span>
                 {@render mapLink(building.map_url, building.name)}
               </li>
             {/each}

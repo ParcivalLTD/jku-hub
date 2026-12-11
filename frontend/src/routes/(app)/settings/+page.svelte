@@ -206,8 +206,8 @@
 {/snippet}
 
 {#snippet heading(id: string, title: string, state: SettingState)}
-  <div class="flex flex-wrap items-center justify-between gap-x-3 border-b border-line px-4 py-2.5">
-    <h2 {id} class="font-semibold">{title}</h2>
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 pr-4">
+    <h2 {id} class="section-label">{title}</h2>
     {@render badge(state)}
   </div>
 {/snippet}
@@ -223,9 +223,9 @@
   </div>
 {/snippet}
 
-<div class="mb-3">
-  <h1 class="text-xl font-semibold">Settings</h1>
-  <p class="text-soft">
+<div class="mb-6">
+  <h1 class="large-title">Settings</h1>
+  <p class="text-[0.9375rem] text-soft">
     Everything here is off until it is switched on, and none of it sends anything to JKU.
   </p>
 </div>
@@ -233,14 +233,12 @@
 <p role="status" class="sr-only">{feedNotice}</p>
 
 <!-- Appearance: kept in this browser, so it is there even when the settings cannot load. ---->
-<section aria-labelledby="appearance" class="card mb-4">
-  <div class="border-b border-line px-4 py-2.5">
-    <h2 id="appearance" class="font-semibold">Appearance</h2>
-  </div>
-  <div class="flex flex-wrap gap-x-8 gap-y-4 px-4 py-3">
-    <fieldset>
-      <legend class="mb-1.5 text-sm font-medium">Theme</legend>
-      <div class="segmented flex rounded-xl bg-sunken p-0.5">
+<section aria-labelledby="appearance" class="mb-6">
+  <h2 id="appearance" class="section-label mb-2">Appearance</h2>
+  <div class="card grouped">
+    <fieldset class="grouped-row flex-wrap justify-between">
+      <legend class="float-left text-base">Theme</legend>
+      <div class="glass segmented">
         {#each THEME_OPTIONS as option (option.value)}
           <label class="segment">
             <input
@@ -257,9 +255,9 @@
       </div>
     </fieldset>
 
-    <fieldset>
-      <legend class="mb-1.5 text-sm font-medium">Accent colour</legend>
-      <div class="flex flex-wrap gap-1">
+    <fieldset class="grouped-row flex-wrap justify-between">
+      <legend class="float-left text-base">Accent colour</legend>
+      <div class="flex flex-wrap gap-0.5">
         {#each ACCENTS as accent (accent)}
           <label class="swatch" title={ACCENT_NAMES[accent]}>
             <input
@@ -277,26 +275,24 @@
       </div>
     </fieldset>
 
-    <div class="max-w-sm min-w-60 flex-1">
-      <div class="flex items-center justify-between gap-3">
-        <label for="reduce-transparency" class="text-sm font-medium">Reduce transparency</label>
-        <input
-          id="reduce-transparency"
-          type="checkbox"
-          role="switch"
-          class="switch"
-          aria-describedby="reduce-transparency-help"
-          checked={theme.transparency === 'reduced'}
-          onchange={(event) =>
-            theme.setTransparency(event.currentTarget.checked ? 'reduced' : 'system')}
-        />
-      </div>
-      <p id="reduce-transparency-help" class="mt-1 text-sm text-soft">
-        Uses solid surfaces instead of glass. JKU Hub also does this when your system asks for it
-        and the browser passes that on.
-      </p>
+    <div class="grouped-row justify-between">
+      <label for="reduce-transparency" class="text-base">Reduce transparency</label>
+      <input
+        id="reduce-transparency"
+        type="checkbox"
+        role="switch"
+        class="switch"
+        aria-describedby="reduce-transparency-help"
+        checked={theme.transparency === 'reduced'}
+        onchange={(event) =>
+          theme.setTransparency(event.currentTarget.checked ? 'reduced' : 'system')}
+      />
     </div>
   </div>
+  <p id="reduce-transparency-help" class="mt-1.5 px-4 text-[0.8125rem] text-soft">
+    Uses solid surfaces instead of glass. JKU Hub also does this when your system asks for it and
+    the browser passes that on.
+  </p>
 </section>
 
 {#if resource.error}
@@ -317,19 +313,17 @@
 
 {#if data}
   {@const n = data.notifications}
-  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-    <div class="space-y-4">
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="space-y-6">
       <!-- Calendar feed -------------------------------------------------------------------->
-      <section aria-labelledby="feed" class="card">
-        <div
-          class="flex flex-wrap items-center justify-between gap-x-3 border-b border-line px-4 py-2.5"
-        >
-          <h2 id="feed" bind:this={feedHeading} tabindex="-1" class="font-semibold outline-none">
+      <section aria-labelledby="feed">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 pr-4">
+          <h2 id="feed" bind:this={feedHeading} tabindex="-1" class="section-label outline-none">
             Calendar feed
           </h2>
           {@render badge(onOff(data.feed.enabled))}
         </div>
-        <div class="space-y-3 px-4 py-3">
+        <div class="card space-y-3 px-4 py-3">
           {#if feedNotice}
             <p class="flex gap-2 rounded-lg bg-accent-wash px-3 py-2 text-sm" aria-hidden="true">
               <span class="pt-0.5 text-accent"><Icon name="info" /></span>{feedNotice}
@@ -431,9 +425,9 @@
       </section>
 
       <!-- Moodle course content ------------------------------------------------------------>
-      <section aria-labelledby="moodle-content" class="card">
+      <section aria-labelledby="moodle-content">
         {@render heading('moodle-content', 'Moodle course content', onOff(data.moodle_content))}
-        <div class="space-y-2 px-4 py-3 text-sm">
+        <div class="card space-y-2 px-4 py-3 text-sm">
           <p class="text-base">
             Lists the sections and materials of this term’s Moodle courses on the course pages.
           </p>
@@ -452,11 +446,11 @@
       </section>
     </div>
 
-    <div class="space-y-4">
+    <div class="space-y-6">
       <!-- Notifications -------------------------------------------------------------------->
-      <section aria-labelledby="notifications" class="card">
+      <section aria-labelledby="notifications">
         {@render heading('notifications', 'Notifications', notificationState(n))}
-        <div class="space-y-3 px-4 py-3">
+        <div class="card space-y-3 px-4 py-3">
           {#if n.configured}
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
               <dt class="text-faint">Sent to</dt>
@@ -534,12 +528,12 @@
       </section>
 
       <!-- Assistant ------------------------------------------------------------------------>
-      <section aria-labelledby="assistant" class="card">
+      <section aria-labelledby="assistant">
         {#if assistant.data}
           {@const a = assistant.data}
           {@const u = a.usage_month}
           {@render heading('assistant', 'Assistant', onOff(a.enabled))}
-          <div class="space-y-3 px-4 py-3">
+          <div class="card space-y-3 px-4 py-3">
             {#if assistant.error}
               <ErrorNotice
                 title="Could not refresh."
@@ -585,11 +579,9 @@
             <AssistantDataNote />
           </div>
         {:else}
-          <div class="border-b border-line px-4 py-2.5">
-            <h2 id="assistant" class="font-semibold">Assistant</h2>
-          </div>
+          <h2 id="assistant" class="section-label mb-2">Assistant</h2>
           {#if assistant.error}
-            <div class="p-3">
+            <div>
               <ErrorNotice
                 title="Could not load the assistant’s state."
                 message={assistant.error}
@@ -598,7 +590,7 @@
               />
             </div>
           {:else}
-            <Skeleton lines={4} label="Loading the assistant’s state…" />
+            <div class="card"><Skeleton lines={4} label="Loading the assistant’s state…" /></div>
           {/if}
         {/if}
       </section>
@@ -654,37 +646,11 @@
 
 <style>
   .segment {
-    display: inline-flex;
-    align-items: center;
     gap: 0.35rem;
-    min-height: 2rem;
-    padding: 0.15rem 0.8rem;
-    border-radius: 10px;
-    color: var(--c-soft);
-    font-size: 0.87rem;
-    font-weight: 500;
     cursor: pointer;
-    transition:
-      background-color 160ms ease,
-      color 160ms ease;
-
-    &:hover {
-      color: var(--c-ink);
-    }
-
-    &:has(:checked) {
-      background: var(--c-card);
-      box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
-      color: var(--c-ink);
-    }
-
-    &:has(:focus-visible) {
-      outline: 2px solid var(--c-accent);
-      outline-offset: 2px;
-    }
 
     @media (pointer: coarse) {
-      min-height: 2.6rem;
+      min-height: 2.75rem;
     }
   }
 
