@@ -48,8 +48,10 @@
         >
           {deadline.title}
         </ExternalLink>
-        {#if deadline.done}<span class="capsule bg-sunken text-soft">Done</span>{/if}
-        {#if deadline.hidden}<span class="capsule bg-sunken text-soft">Hidden</span>{/if}
+        {#if deadline.done}<span class="capsule capsule-neutral align-[0.0625rem]">Done</span>{/if}
+        {#if deadline.hidden}<span class="capsule capsule-neutral align-[0.0625rem]">
+            Hidden
+          </span>{/if}
       </p>
       <p class="text-sm wrap-anywhere text-soft">
         {moduleLabel(deadline.module)}
@@ -67,8 +69,8 @@
       <span
         class={[
           'inline-flex items-center gap-1',
-          overdue && 'capsule bg-bad-wash text-bad',
-          soon && 'capsule bg-warn-wash text-warn',
+          overdue && 'capsule capsule-bad',
+          soon && 'capsule capsule-warn',
           !overdue && !soon && 'text-soft',
         ]}
       >
@@ -85,18 +87,3 @@
     </button>
   </div>
 </li>
-
-<style>
-  /* A small status capsule, as everywhere in the redesign. */
-  .capsule {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.0625rem 0.4375rem;
-    border-radius: 8px;
-    font-size: 0.75rem;
-    line-height: 1.25rem;
-    font-weight: 600;
-    vertical-align: 0.0625rem;
-  }
-</style>

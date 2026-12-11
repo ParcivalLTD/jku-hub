@@ -146,7 +146,7 @@
 <svelte:head><title>Ask · JKU Hub</title></svelte:head>
 
 {#snippet widgetBody(widget: Widget)}
-  <span class="eyebrow-accent">
+  <span class="eyebrow">
     <Icon name={widget.icon} size="14px" />{widget.label}
   </span>
   <span id="glance-{widget.key}" class="mt-2 block">
@@ -156,7 +156,7 @@
     {/each}
     {#if widget.meta || widget.badge}
       <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        {#if widget.badge}<span class="badge">{widget.badge}</span>{/if}
+        {#if widget.badge}<span class="capsule capsule-warn">{widget.badge}</span>{/if}
         {#if widget.meta}<span class="meta">{widget.meta}</span>{/if}
       </span>
     {/if}
@@ -238,11 +238,13 @@
             {#each widgets as widget (widget.key)}
               <li class="flex">
                 {#if noKey}
-                  <div class="widget card">{@render widgetBody(widget)}</div>
+                  <div class="widget card block w-full text-left text-ink">
+                    {@render widgetBody(widget)}
+                  </div>
                 {:else}
                   <button
                     type="button"
-                    class="widget card"
+                    class="widget card block w-full text-left text-ink disabled:cursor-not-allowed"
                     aria-label="{widget.label}. Ask Claude: {widget.question}"
                     aria-describedby="glance-{widget.key}"
                     disabled={chat.streaming}
@@ -382,47 +384,6 @@
     }
   }
 
-  .widget {
-    display: block;
-    width: 100%;
-    padding: 18px;
-    border-radius: 24px;
-    text-align: left;
-    color: var(--c-ink);
-  }
-
-  button.widget {
-    transition:
-      --sheen 200ms ease,
-      background-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 200ms ease;
-  }
-
-  button.widget:disabled {
-    cursor: not-allowed;
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    button.widget:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow:
-        var(--c-glass-shadow),
-        0 14px 32px rgb(31 38 70 / 12%);
-    }
-  }
-
-  .eyebrow-accent {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c-accent);
-  }
-
   .value {
     display: block;
     font-size: 1.75rem;
@@ -446,14 +407,5 @@
   .meta {
     font-size: 0.8125rem;
     color: var(--c-soft);
-  }
-
-  .badge {
-    padding: 0.125rem 0.5rem;
-    border-radius: 8px;
-    background: var(--c-warn-wash);
-    color: var(--c-warn);
-    font-size: 0.75rem;
-    font-weight: 600;
   }
 </style>

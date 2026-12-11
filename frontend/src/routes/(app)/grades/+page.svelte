@@ -105,7 +105,7 @@
     {/if}
 
     {#if grades.data}
-      <section aria-labelledby="average" class="summary card rise">
+      <section aria-labelledby="average" class="card widget rise h-full">
         <div class="flex flex-wrap items-center justify-between gap-x-3">
           <h2
             id="average"
@@ -172,7 +172,7 @@
 
     {#if progress.data}
       {@const p = progress.data}
-      <section aria-labelledby="progress" class="summary card rise" style:--i={1}>
+      <section aria-labelledby="progress" class="card widget rise h-full" style:--rise-delay="50ms">
         <div class="flex flex-wrap items-center justify-between gap-x-3">
           <h2
             id="progress"
@@ -218,7 +218,7 @@
             {group.term ?? 'No term'}
             <span class="ml-1 font-normal tracking-normal normal-case">{termName(group.term)}</span>
           </h2>
-          <ul class="card grouped rise" style:--i={Math.min(i + 2, 4)}>
+          <ul class="card grouped rise" style:--rise-delay="{Math.min(i + 2, 4) * 50}ms">
             {#each group.grades as grade (grade.id)}<GradeRow {grade} />{/each}
           </ul>
         </section>
@@ -243,7 +243,7 @@
           <span class="ml-1 font-normal tracking-normal normal-case">unofficial</span>
         </h2>
         {#if p.modules.length > 0}
-          <ul class="card grouped rise" style:--i={2}>
+          <ul class="card grouped rise" style:--rise-delay="100ms">
             {#each p.modules as module, i (i)}
               <li class="grouped-row block space-y-1.5">
                 <div class="flex items-baseline gap-x-3">
@@ -317,7 +317,7 @@
             These positive grades match no entry of the curriculum, so no module contains them. They
             do count in the overall ECTS.
           </p>
-          <ul class="card grouped rise" style:--i={3}>
+          <ul class="card grouped rise" style:--rise-delay="150ms">
             {#each p.unmatched as grade (grade.id)}<GradeRow {grade} showTerm />{/each}
           </ul>
         </section>
@@ -325,26 +325,3 @@
     {/if}
   </div>
 </div>
-
-<style>
-  /* A summary widget: more room and rounder corners than a list card. */
-  .summary {
-    height: 100%;
-    padding: 1.125rem 1.25rem;
-    border-radius: 24px;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .rise {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-      animation-delay: calc(var(--i, 0) * 50ms);
-    }
-
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-    }
-  }
-</style>

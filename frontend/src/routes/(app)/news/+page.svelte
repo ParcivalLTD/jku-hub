@@ -131,7 +131,7 @@
         {#each days as { day, changes } (day)}
           {@const index = changes.findIndex((change) => change.id === firstSeen)}
           {#if index === 0 && feed.since}{@render line(feed.since)}{/if}
-          <section aria-labelledby="day-{day}" class="rise">
+          <section aria-labelledby="day-{day}" class="rise-children">
             <h2 id="day-{day}" class="section-label mb-2">
               {formatRelativeDay(day, clock.today)}
               {#if day && formatRelativeDay(day, clock.today) !== formatDay(day, clock.today)}
@@ -188,18 +188,5 @@
 <style>
   .since {
     border-block: 1px solid var(--c-line);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .rise {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
   }
 </style>

@@ -110,7 +110,7 @@
 
 {#if data}
   {@const facts = courseFacts(data)}
-  <header class="card widget mb-6 space-y-1">
+  <header class="card widget rise mb-6 space-y-1">
     <p class="eyebrow"><Icon name="calendar" />Course</p>
     <h1 class="large-title wrap-anywhere">{data.title}</h1>
     {#if facts}<p class="text-[0.9375rem] wrap-anywhere text-soft">{facts}</p>{/if}
@@ -139,7 +139,7 @@
         <h2 id="deadlines" class="section-label mb-2">Deadlines</h2>
         <div class="card grouped">
           {#if deadlines.open.length > 0}
-            <ul class="divide-y divide-line">
+            <ul>
               {#each deadlines.open as deadline (deadline.id)}
                 <DeadlineRow {deadline} {actions} showCourse={false} />
               {/each}
@@ -152,7 +152,7 @@
               <summary class="cursor-pointer px-4 py-2 text-sm text-soft">
                 Done, past or hidden ({deadlines.closed.length})
               </summary>
-              <ul class="divide-y divide-line border-t border-line">
+              <ul class="border-t border-line">
                 {#each deadlines.closed as deadline (deadline.id)}
                   <DeadlineRow {deadline} {actions} showCourse={false} />
                 {/each}
@@ -166,7 +166,7 @@
         <h2 id="exams" class="section-label mb-2">Exams</h2>
         <div class="card grouped">
           {#if exams.upcoming.length > 0}
-            <ul class="divide-y divide-line">
+            <ul>
               {#each exams.upcoming as exam (exam.id)}
                 <ExamItem {exam} linked={false} onregister={register} />
               {/each}
@@ -179,7 +179,7 @@
               <summary class="cursor-pointer px-4 py-2 text-sm text-soft">
                 Past exams ({exams.past.length})
               </summary>
-              <ul class="divide-y divide-line border-t border-line">
+              <ul class="border-t border-line">
                 {#each exams.past as exam (exam.id)}
                   <ExamItem {exam} linked={false} onregister={register} />
                 {/each}
@@ -195,7 +195,7 @@
         </h2>
         <div class="card grouped">
           {#if data.grades.length > 0}
-            <ul class="divide-y divide-line">
+            <ul>
               {#each data.grades as grade (grade.id)}
                 <GradeRow {grade} linked={false} showTerm />
               {/each}
@@ -212,7 +212,7 @@
         <div class="mb-2 flex flex-wrap items-baseline gap-x-3 px-4">
           <h2 id="moodle" class="section-label px-0">Moodle</h2>
           {#if newCount > 0}
-            <span class="capsule">{newCount} new</span>
+            <span class="capsule capsule-accent">{newCount} new</span>
           {/if}
           <span class="ml-auto text-sm text-faint">
             {data.content_as_of
@@ -304,43 +304,3 @@
 
 <RegisterDialog exam={registering} onclose={() => (registering = null)} />
 <PatchErrors {actions} deadlines={allDeadlines} />
-
-<style>
-  .widget {
-    border-radius: 24px;
-    padding: 1.25rem;
-  }
-
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c-accent);
-  }
-
-  .capsule {
-    padding: 0.125rem 0.5rem;
-    border-radius: 8px;
-    background: var(--c-accent-wash);
-    color: var(--c-accent);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .widget {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-</style>

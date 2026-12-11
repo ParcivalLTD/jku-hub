@@ -103,7 +103,7 @@
       <p class="text-soft">No events this week.</p>
     {/if}
 
-    <div class="rise hidden md:block">
+    <div class="rise-children hidden md:block">
       <WeekGrid days={data.days} onselect={select} />
     </div>
 
@@ -118,7 +118,7 @@
             {#if day.date === clock.today}<span class="normal-case">Today</span>{/if}
           </h2>
           {#if day.events.length > 0}
-            <ul class="card grouped rise" style:--i={Math.min(i, 4)}>
+            <ul class="card grouped rise" style:--rise-delay="{Math.min(i, 4) * 50}ms">
               {#each day.events as event (event.id)}<EventRow {event} />{/each}
             </ul>
           {:else}
@@ -130,7 +130,7 @@
 
     <section aria-labelledby="changes">
       <h2 id="changes" class="section-label mb-2">Changes to this week</h2>
-      <div class="card rise overflow-hidden" style:--i={1}>
+      <div class="card rise overflow-hidden" style:--rise-delay="50ms">
         {#if data.changes.length > 0}
           <ul class="divide-y divide-line">
             {#each data.changes as change (change.id)}<ChangeItem {change} />{/each}
@@ -162,25 +162,6 @@
   @media (pointer: coarse) {
     .week-nav > a {
       min-height: 2.75rem;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .rise,
-    .rise > :global(.card) {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-      animation-delay: calc(var(--i, 0) * 50ms);
-    }
-
-    .rise:has(> :global(.card)) {
-      animation: none;
-    }
-
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
     }
   }
 </style>

@@ -62,7 +62,7 @@
   </div>
 {/snippet}
 
-<section class="card divide-y divide-line overflow-hidden" aria-label="Next class">
+<section class="card widget divide-y divide-line overflow-hidden p-0" aria-label="Next class">
   {#each view.running as event (event.id)}
     {@render entry(event, event.kind === 'exam' ? 'Prüfung now' : 'Now', false)}
   {/each}
