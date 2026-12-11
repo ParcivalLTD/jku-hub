@@ -22,9 +22,9 @@
     aria-valuetext={ectsOf(done, total)}
     class={[
       'overflow-hidden rounded-full border border-line-strong bg-sunken',
-      thick ? 'h-3' : 'h-2',
+      thick ? 'h-2.5' : 'h-2',
     ]}
   >
-    <div class="h-full bg-accent" style:width="{share}%"></div>
+    <div class="h-full rounded-full bg-accent" style:width="{share}%"></div>
   </div>
 {/if}

@@ -74,15 +74,24 @@
 {/snippet}
 
 {#snippet asOf(value: string | null)}
-  <span class="text-sm text-faint">
+  <span class="text-sm text-soft">
     {value ? `As of ${formatDateTime(value, clock.today)}` : 'Not synced yet'}
   </span>
 {/snippet}
 
-<h1 class="mb-3 text-xl font-semibold">Grades</h1>
+<header class="mb-6">
+  <h1 class="large-title">Grades</h1>
+  <p class="mt-1 min-h-[1.4em] text-[0.9375rem] text-soft">
+    {#if grades.data}
+      {grades.data.grades.length}
+      {grades.data.grades.length === 1 ? 'grade' : 'grades'}
+    {/if}
+  </p>
+</header>
 
-<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-  <div class="space-y-4">
+<!-- The two summaries side by side at the top, the lists below them. -->
+<div class="grid items-start gap-x-4 gap-y-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+  <div class="space-y-4 self-stretch">
     {#if grades.error}
       <ErrorNotice
         title={grades.data ? 'Could not refresh the grades.' : 'Could not load the grades.'}
@@ -96,16 +105,21 @@
     {/if}
 
     {#if grades.data}
-      <section aria-labelledby="average">
-        <div class="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 id="average" class="font-semibold">Average</h2>
+      <section aria-labelledby="average" class="summary card rise">
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+          <h2
+            id="average"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-accent uppercase"
+          >
+            <Icon name="check" />Average
+          </h2>
           {@render asOf(grades.data.as_of)}
         </div>
-        <div class="card flex flex-wrap gap-x-10 gap-y-3 px-4 py-3">
+        <div class="mt-2 flex flex-wrap gap-x-10 gap-y-3">
           <div class="min-w-0 space-y-0.5">
             {#if overall !== null}
-              <p class="text-3xl leading-tight font-semibold">{overall}</p>
-              <p class="text-sm text-faint">
+              <p class="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">{overall}</p>
+              <p class="text-sm text-soft">
                 Weighted by ECTS: {averageBasis(grades.data.average)}
               </p>
             {:else}
@@ -117,7 +131,7 @@
             <table class="min-w-0 flex-1 basis-56 self-start text-sm">
               <caption class="sr-only">Average by term. {UNOFFICIAL}.</caption>
               <thead>
-                <tr class="text-left text-faint">
+                <tr class="text-left text-soft">
                   <th scope="col" class="py-0.5 pr-3 font-normal">Term</th>
                   <th scope="col" class="py-0.5 pr-3 text-right font-normal">Average</th>
                   <th scope="col" class="py-0.5 text-right font-normal">Based on</th>
@@ -130,7 +144,7 @@
                     <td class="py-1 pr-3 text-right font-semibold">
                       {formatAverage(average) ?? '–'}
                     </td>
-                    <td class="py-1 text-right text-faint">{averageBasis(average)}</td>
+                    <td class="py-1 text-right text-soft">{averageBasis(average)}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -138,34 +152,12 @@
           {/if}
         </div>
       </section>
-
-      {#each groups as group, i (group.term)}
-        <section aria-labelledby="term-{i}">
-          <div class="mb-1.5 flex flex-wrap items-baseline gap-x-2">
-            <h2 id="term-{i}" class="font-semibold">
-              {group.term ?? 'No term'}
-              <span class="font-normal text-faint">{termName(group.term)}</span>
-            </h2>
-          </div>
-          <ul class="card divide-y divide-line overflow-hidden">
-            {#each group.grades as grade (grade.id)}<GradeRow {grade} />{/each}
-          </ul>
-        </section>
-      {:else}
-        <div class="card px-4 py-4 text-soft">
-          <p>
-            {grades.data.as_of
-              ? 'No grades yet.'
-              : 'No grades yet. They appear here after the first successful sync with myJKU.'}
-          </p>
-        </div>
-      {/each}
     {:else if grades.pending || !grades.error}
       <div class="card"><Skeleton lines={7} label="Loading grades…" /></div>
     {/if}
   </div>
 
-  <div class="space-y-4">
+  <div class="space-y-4 self-stretch">
     {#if progress.error}
       <ErrorNotice
         title={progress.data ? 'Could not refresh the progress.' : 'Could not load the progress.'}
@@ -180,46 +172,82 @@
 
     {#if progress.data}
       {@const p = progress.data}
-      <section aria-labelledby="progress">
-        <div class="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 id="progress" class="font-semibold">Study progress</h2>
+      <section aria-labelledby="progress" class="summary card rise" style:--i={1}>
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+          <h2
+            id="progress"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-accent uppercase"
+          >
+            <Icon name="spark" />Study progress
+          </h2>
           {@render asOf(p.as_of)}
         </div>
-        <div class="card divide-y divide-line">
-          <div class="space-y-1.5 px-4 py-3">
-            <p class="wrap-anywhere text-soft">
-              {p.programme ?? 'Programme not known'}
-              {#if p.version}<span class="text-faint">· Studienplan {p.version}</span>{/if}
-            </p>
-            <p class="text-2xl leading-tight font-semibold">{ectsOf(p.ects_done, p.ects_total)}</p>
-            <EctsBar label="ECTS done overall" done={p.ects_done} total={p.ects_total} thick />
-            {#if p.ects_total === null}
-              <p class="text-sm text-soft">
-                The required ECTS are not known until the curriculum has been read.
-              </p>
-            {/if}
-            {@render unofficial()}
-          </div>
-          {#if p.steop}
-            <p class="px-4 py-2.5 wrap-anywhere">
-              <span class="font-medium">StEOP</span>
-              <span class="text-soft">{steopText(p.steop)}</span>
+        <div class="mt-2 space-y-1.5">
+          <p class="wrap-anywhere text-soft">
+            {p.programme ?? 'Programme not known'}
+            {#if p.version}<span>· Studienplan {p.version}</span>{/if}
+          </p>
+          <p class="text-[1.75rem] leading-tight font-bold tracking-[-0.01em]">
+            {ectsOf(p.ects_done, p.ects_total)}
+          </p>
+          <EctsBar label="ECTS done overall" done={p.ects_done} total={p.ects_total} thick />
+          {#if p.ects_total === null}
+            <p class="text-sm text-soft">
+              The required ECTS are not known until the curriculum has been read.
             </p>
           {/if}
+          {@render unofficial()}
         </div>
+        {#if p.steop}
+          <p class="mt-3 border-t border-line pt-2.5 wrap-anywhere">
+            <span class="font-medium">StEOP</span>
+            <span class="text-soft">{steopText(p.steop)}</span>
+          </p>
+        {/if}
       </section>
+    {:else if progress.pending || !progress.error}
+      <div class="card"><Skeleton lines={7} label="Loading progress…" /></div>
+    {/if}
+  </div>
 
+  <div class="space-y-6">
+    {#if grades.data}
+      {#each groups as group, i (group.term)}
+        <section aria-labelledby="term-{i}">
+          <h2 id="term-{i}" class="section-label mb-2">
+            {group.term ?? 'No term'}
+            <span class="ml-1 font-normal tracking-normal normal-case">{termName(group.term)}</span>
+          </h2>
+          <ul class="card grouped rise" style:--i={Math.min(i + 2, 4)}>
+            {#each group.grades as grade (grade.id)}<GradeRow {grade} />{/each}
+          </ul>
+        </section>
+      {:else}
+        <div class="card px-4 py-4 text-soft">
+          <p>
+            {grades.data.as_of
+              ? 'No grades yet.'
+              : 'No grades yet. They appear here after the first successful sync with myJKU.'}
+          </p>
+        </div>
+      {/each}
+    {/if}
+  </div>
+
+  <div class="space-y-6">
+    {#if progress.data}
+      {@const p = progress.data}
       <section aria-labelledby="modules">
-        <h2 id="modules" class="mb-1.5 font-semibold">
+        <h2 id="modules" class="section-label mb-2">
           Curriculum modules
-          <span class="font-normal text-faint">unofficial</span>
+          <span class="ml-1 font-normal tracking-normal normal-case">unofficial</span>
         </h2>
         {#if p.modules.length > 0}
-          <ul class="card divide-y divide-line">
+          <ul class="card grouped rise" style:--i={2}>
             {#each p.modules as module, i (i)}
-              <li class="space-y-1 px-4 py-2.5">
+              <li class="grouped-row block space-y-1.5">
                 <div class="flex items-baseline gap-x-3">
-                  <h3 class="min-w-0 flex-1 font-medium wrap-anywhere">{module.name}</h3>
+                  <h3 class="min-w-0 flex-1 text-base font-medium wrap-anywhere">{module.name}</h3>
                   <p class="text-sm whitespace-nowrap text-soft tabular-nums">
                     {#if isComplete(module)}
                       <span class="text-accent"><Icon name="check" /></span>
@@ -281,21 +309,42 @@
 
       {#if p.unmatched.length > 0}
         <section aria-labelledby="unmatched">
-          <h2 id="unmatched" class="mb-1.5 font-semibold">
+          <h2 id="unmatched" class="section-label mb-2">
             Not matched to the curriculum
-            <span class="font-normal text-faint">{p.unmatched.length}</span>
+            <span class="ml-1 font-normal tracking-normal">{p.unmatched.length}</span>
           </h2>
-          <p class="mb-1.5 text-sm text-soft">
+          <p class="mb-2 px-4 text-sm text-soft">
             These positive grades match no entry of the curriculum, so no module contains them. They
             do count in the overall ECTS.
           </p>
-          <ul class="card divide-y divide-line overflow-hidden">
+          <ul class="card grouped rise" style:--i={3}>
             {#each p.unmatched as grade (grade.id)}<GradeRow {grade} showTerm />{/each}
           </ul>
         </section>
       {/if}
-    {:else if progress.pending || !progress.error}
-      <div class="card"><Skeleton lines={7} label="Loading progress…" /></div>
     {/if}
   </div>
 </div>
+
+<style>
+  /* A summary widget: more room and rounder corners than a list card. */
+  .summary {
+    height: 100%;
+    padding: 1.125rem 1.25rem;
+    border-radius: 24px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+      animation-delay: calc(var(--i, 0) * 50ms);
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+    }
+  }
+</style>
