@@ -1,20 +1,24 @@
 """The chat loop: one question answered with Claude, reading data through the tools.
 
-``answer`` is a generator of contract events (docs/api.md, "Chat"): ``tool``, ``text``, ``notice``
-and ``error``; the endpoint adds ``thread`` first and ``done`` last. Each completed round is stored
-with ``store.add_round`` as it ends. Closing the generator (Stop) closes the Anthropic stream and
-stores nothing for the round in progress; on an error the partial round is not stored either, so
-the question stays saved and unanswered. Nothing here logs prompts, answers, tool data or the key.
+``answer`` is an async generator of contract events (docs/api.md, "Chat"): ``tool``, ``text``,
+``notice`` and ``error``; the endpoint adds ``thread`` first and ``done`` last. Each completed round
+is stored with ``store.add_round`` as it ends. Stopping (cancelling the read, or closing the
+generator) closes the Anthropic stream at once and stores nothing for the round in progress; on an
+error the partial round is not stored either, so the question stays saved and unanswered. A
+``tool`` event is sent when a tool runs, not when the model starts a call that may never run.
+Nothing here logs prompts, answers, tool data or the key.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import AsyncGenerator, Callable
 from datetime import datetime
+from functools import partial
 from typing import Any
 
 import anthropic
+import anyio
 from anthropic.types.beta import BetaMessage
 from fastapi import FastAPI
 from sqlalchemy import Engine
@@ -70,122 +74,174 @@ def question_blocks(question: str, now: datetime) -> list[dict[str, Any]]:
     ]
 
 
-def answer(
+async def answer(
     app: FastAPI,
-    client: anthropic.Anthropic,
+    client: anthropic.AsyncAnthropic,
     engine: Engine,
     thread_id: int,
     *,
     model: str,
     effort: str,
     now: Callable[[], datetime],
-) -> Iterator[Event]:
-    """Answers the thread's last question (stored with ``add_question`` before)."""
-    shown: set[str] = set()
-    state = {"text_shown": False}
-    for request in range(1, MAX_REQUESTS + 1):
-        last = request == MAX_REQUESTS
-        with Session(engine) as s:
-            messages = store.history(s, thread_id)
-        params: dict[str, Any] = {
-            "model": model,
-            "max_tokens": MAX_TOKENS,
-            "system": SYSTEM,
-            "tools": TOOLS,
-            "messages": messages,
-            "output_config": {"effort": effort},
-            "cache_control": {"type": "ephemeral"},
-        }
-        if model.startswith(_FALLBACK_PREFIXES):
-            params["betas"] = BETAS
-            params["fallbacks"] = "default"
-        if last:
-            params["tool_choice"] = {"type": "none"}
-        retries = 0
-        while True:
-            state["streamed"] = False
-            try:
-                message = yield from _stream(client, params, shown, state)
-                break
-            except ValueError:
-                # tool input JSON the SDK could not parse (eager input streaming): no tool_use id
-                # to answer, so the round is asked again; not once its text was shown, which a
-                # retry would show a second time
-                retries += 1
-                if retries > JSON_RETRIES or state["streamed"]:
-                    log.warning("chat: tool input could not be parsed, giving up")
-                    yield {"type": "error", "message": UNREADABLE}
+) -> AsyncGenerator[Event, None]:
+    """Answers the thread's last question (stored with ``add_question`` before).
+
+    The Anthropic stream is read asynchronously: when the owner stops the answer while it waits for
+    Anthropic (also while Claude thinks and nothing is shown yet), the wait is cancelled and the
+    connection closed at once, so Anthropic stops generating and billing. The database and the
+    tools run in worker threads; their steps finish before a Stop takes effect, so a round is
+    stored whole or not at all. The client is closed at the end.
+    """
+    try:
+        shown: set[str] = set()
+        text_shown = False
+        for request in range(1, MAX_REQUESTS + 1):
+            last = request == MAX_REQUESTS
+            messages = await anyio.to_thread.run_sync(_history, engine, thread_id)
+            params: dict[str, Any] = {
+                "model": model,
+                "max_tokens": MAX_TOKENS,
+                "system": SYSTEM,
+                "tools": TOOLS,
+                "messages": messages,
+                "output_config": {"effort": effort},
+                "cache_control": {"type": "ephemeral"},
+            }
+            if model.startswith(_FALLBACK_PREFIXES):
+                params["betas"] = BETAS
+                params["fallbacks"] = "default"
+            if last:
+                params["tool_choice"] = {"type": "none"}
+            retries = 0
+            while True:
+                streamed = False  # text of this attempt was shown
+                try:
+                    async with client.beta.messages.stream(**params) as stream:
+                        new_block = False
+                        async for event in stream:
+                            if event.type == "content_block_start":
+                                new_block = event.content_block.type == "text"
+                            elif event.type == "text" and event.text:
+                                if new_block and text_shown:
+                                    yield {"type": "text", "text": SEPARATOR}
+                                new_block = False
+                                text_shown = streamed = True
+                                yield {"type": "text", "text": event.text}
+                        message = await stream.get_final_message()
+                    break
+                except ValueError:
+                    # tool input JSON the SDK could not parse (eager input streaming): no tool_use
+                    # id to answer, so the round is asked again; not once its text was shown,
+                    # which a retry would show a second time
+                    retries += 1
+                    if retries > JSON_RETRIES or streamed:
+                        log.warning("chat: tool input could not be parsed, giving up")
+                        yield {"type": "error", "message": UNREADABLE}
+                        return
+                except Exception as exc:
+                    yield {"type": "error", "message": error_message(exc, model)}
                     return
-            except Exception as exc:
-                yield {"type": "error", "message": error_message(exc, model)}
-                return
-        blocks = _echoable([b.to_dict(mode="json") for b in message.content])
-        text = SEPARATOR.join(b["text"] for b in blocks if b["type"] == "text" and b["text"])
-        tool_uses = [b for b in blocks if b["type"] == "tool_use"]
-        labels = list(dict.fromkeys(LABELS[b["name"]] for b in tool_uses if b["name"] in LABELS))
-        notice = {"refusal": DECLINED, "max_tokens": CUT_OFF}.get(message.stop_reason or "")
-        go_on = message.stop_reason == "tool_use" and not last and bool(tool_uses)
-        results: list[dict[str, Any]] | None = None
-        if go_on:
-            results = [_run(app, b) for b in tool_uses]
-        elif tool_uses:
-            # dangling tool_use (refusal, cut off): answered so the history stays valid
-            results = [
-                {
-                    "type": "tool_result",
-                    "tool_use_id": b["id"],
-                    "content": NOT_RUN,
-                    "is_error": True,
-                }
-                for b in tool_uses
-            ]
-        try:
-            with Session(engine) as s:
-                store.add_round(
-                    s,
-                    thread_id,
-                    blocks,
-                    text,
-                    labels,
-                    notice,
-                    message.model,
-                    _usage(message),
-                    results,
-                    now=now(),
+            blocks = _echoable([b.to_dict(mode="json") for b in message.content])
+            text = SEPARATOR.join(b["text"] for b in blocks if b["type"] == "text" and b["text"])
+            tool_uses = [b for b in blocks if b["type"] == "tool_use"]
+            notice = {"refusal": DECLINED, "max_tokens": CUT_OFF}.get(message.stop_reason or "")
+            ends = not (message.stop_reason == "tool_use" and not last and bool(tool_uses))
+            labels: list[str] = []
+            results: list[dict[str, Any]] | None = None
+            if not ends:
+                # announced only now, for the calls that run: a call the model started before a
+                # fallback is dropped (``_echoable``), and a cut-off one never runs
+                labels = list(
+                    dict.fromkeys(LABELS[b["name"]] for b in tool_uses if b["name"] in LABELS)
                 )
-        except store.NoSuchThread:
-            # deleted while Claude was answering: the response was billed, so it is still counted
-            with Session(engine) as s:
-                store.record_usage(s, _usage(message), answered=results is None, now=now())
-            yield {"type": "error", "message": DELETED}
-            return
-        if not go_on:
-            if notice:
-                yield {"type": "notice", "text": notice}
-            return
-
-
-def _stream(
-    client: anthropic.Anthropic, params: dict[str, Any], shown: set[str], state: dict[str, bool]
-) -> Generator[Event, None, BetaMessage]:
-    new_block = False
-    with client.beta.messages.stream(**params) as stream:
-        for event in stream:
-            if event.type == "content_block_start":
-                block = event.content_block
-                new_block = block.type == "text"
-                if block.type == "tool_use":
-                    label = LABELS.get(block.name)
-                    if label and label not in shown:
+                for label in labels:
+                    if label not in shown:
                         shown.add(label)
                         yield {"type": "tool", "label": label}
-            elif event.type == "text" and event.text:
-                if new_block and state["text_shown"]:
-                    yield {"type": "text", "text": SEPARATOR}
-                new_block = False
-                state["text_shown"] = state["streamed"] = True
-                yield {"type": "text", "text": event.text}
-        return stream.get_final_message()
+                results = await anyio.to_thread.run_sync(_run_all, app, tool_uses)
+            elif tool_uses:
+                # dangling tool_use (refusal, cut off): answered so the history stays valid
+                results = [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": b["id"],
+                        "content": NOT_RUN,
+                        "is_error": True,
+                    }
+                    for b in tool_uses
+                ]
+            usage = _usage(message)
+            store_round = partial(
+                _store_round,
+                engine,
+                thread_id,
+                blocks,
+                text,
+                labels,
+                notice,
+                message.model,
+                usage,
+                results,
+                ends=ends,
+                refused=message.stop_reason == "refusal",
+                now=now(),
+            )
+            try:
+                await anyio.to_thread.run_sync(store_round)
+            except store.NoSuchThread:
+                # deleted while Claude was answering: the response was billed, so it still counts
+                await anyio.to_thread.run_sync(partial(_record_usage, engine, usage, ends, now()))
+                yield {"type": "error", "message": DELETED}
+                return
+            if ends:
+                if notice:
+                    yield {"type": "notice", "text": notice}
+                return
+    finally:
+        with anyio.CancelScope(shield=True):
+            await client.close()
+
+
+def _history(engine: Engine, thread_id: int) -> list[dict[str, Any]]:
+    with Session(engine) as s:
+        return store.history(s, thread_id)
+
+
+def _store_round(
+    engine: Engine,
+    thread_id: int,
+    blocks: list[dict[str, Any]],
+    text: str,
+    labels: list[str],
+    notice: str | None,
+    model: str,
+    usage: Usage,
+    results: list[dict[str, Any]] | None,
+    *,
+    ends: bool,
+    refused: bool,
+    now: datetime,
+) -> None:
+    with Session(engine) as s:
+        store.add_round(
+            s,
+            thread_id,
+            blocks,
+            text,
+            labels,
+            notice,
+            model,
+            usage,
+            results,
+            ends=ends,
+            refused=refused,
+            now=now,
+        )
+
+
+def _record_usage(engine: Engine, usage: Usage, ends: bool, now: datetime) -> None:
+    with Session(engine) as s:
+        store.record_usage(s, usage, ends=ends, now=now)
 
 
 def _echoable(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -198,6 +254,10 @@ def _echoable(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     cut = max((i for i, b in enumerate(blocks) if b["type"] == "fallback"), default=-1)
     head = [b for b in blocks[:cut] if b["type"] in ("text", "fallback")]
     return head + blocks[cut:] if cut >= 0 else blocks
+
+
+def _run_all(app: FastAPI, tool_uses: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [_run(app, b) for b in tool_uses]
 
 
 def _run(app: FastAPI, block: dict[str, Any]) -> dict[str, Any]:

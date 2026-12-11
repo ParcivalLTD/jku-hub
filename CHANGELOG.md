@@ -1,5 +1,14 @@
 # Changelog
 
+## Chat fixes (2026-12-11; not yet tried by the owner)
+
+- Stop closes the connection to Anthropic at once, also while Claude is still thinking, so it stops
+  generating and billing. Before, the connection stayed open until Anthropic sent the next piece.
+- A cut-off or declined answer counts as an answer in this month's usage. A cut-off answer is kept as
+  context for the next question; a declined one is shown but not sent again.
+- A tool chip ("Deadlines", …) appears when the data is actually read, not when Claude starts a read
+  that never runs (cut off, or dropped when the request switched models).
+
 ## AI-first remake (2026-12-11; not yet tried by the owner)
 
 - The home page is a chat with Claude (Anthropic API, your own key: `jku-hub set-anthropic-key`).

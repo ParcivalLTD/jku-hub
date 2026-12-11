@@ -4,14 +4,23 @@ Every message keeps its API content blocks exactly as sent or returned, so ``his
 the ``messages`` list for the next request. A question is one turn: the question, then one or more
 rounds (an assistant message, and a ``tool_results`` user message when the model read data).
 
-History rule for unanswered questions: a turn is answered when its last message is an assistant
-message without ``tool_use`` blocks. ``history`` leaves out every unanswered turn (a failed or
-stopped question, with any rounds it got through) except the last turn, which is the one being
-answered: call it after ``add_question``. So the API never gets two user messages in a row or a
-``tool_use`` without its result. ``thread_view`` still shows unanswered questions.
+Message kinds: ``question``; ``answer`` (a model response) or ``refused`` (one the model declined);
+``tool_results`` (the results of the tools that ran) or ``not_run`` (error results for tool calls
+of a response that ended the answer, cut off or declined, so that every ``tool_use`` has a result).
+
+History rule: a turn is sent again with later questions when it ended with an answer, i.e. its last
+message is an ``answer`` without ``tool_use`` blocks, or ``not_run`` (cut off: the partial answer
+stays as context). A turn with a ``refused`` message is never sent again: the API asks to discard a
+declined response, and sending it again could make later questions be declined too. ``history``
+leaves out every turn that is not sent again (also a failed or stopped question, with any rounds it
+got through) except the last turn, which is the one being answered: call it after
+``add_question``. A ``not_run`` message and the next question are one user message (tool results
+first), so the API never gets two user messages in a row or a ``tool_use`` without its result.
+``thread_view`` still shows every question and answer.
 
 Usage is counted in ``ChatUsage`` (one row per Vienna calendar month) in the same transaction as
-the round, so deleting a thread keeps what it cost.
+the round, so deleting a thread keeps what it cost. Every response that ends an answer counts as
+one answer: also a cut-off or declined one.
 """
 
 from __future__ import annotations
@@ -104,21 +113,27 @@ def add_round(
     usage: Usage,
     tool_results_blocks: list[dict[str, Any]] | None,
     *,
+    ends: bool,
+    refused: bool = False,
     now: datetime,
 ) -> None:
     """Stores one model response and the tool results sent back for it, all or nothing.
 
-    ``text`` and ``tools`` (labels) are this round's; ``thread_view`` joins the rounds of a
-    question. ``tool_results_blocks`` is None for the round that ends the answer, which counts as
-    one answer in the month's usage. The tokens of every round count.
+    ``text`` and ``tools`` (labels of the tools that ran) are this round's; ``thread_view`` joins
+    the rounds of a question. ``ends``: the response ends the answer and counts as one answer in
+    the month's usage; its ``tool_results_blocks``, if any, answer tool calls that never ran
+    (stored as ``not_run``). Otherwise they are the results of the tools that ran, and required.
+    ``refused``: the model declined (stop reason ``refusal``). The tokens of every round count.
     """
+    if not ends and tool_results_blocks is None:
+        raise ValueError("a round that goes on needs the results of its tools")
     thread = _thread(session, thread_id)
     try:
         session.add(
             ChatMessage(
                 thread_id=thread_id,
                 role="assistant",
-                kind="answer",
+                kind="refused" if refused else "answer",
                 content=json.dumps(assistant_blocks, ensure_ascii=False),
                 text=text,
                 tools=json.dumps(tools, ensure_ascii=False),
@@ -136,13 +151,13 @@ def add_round(
                 ChatMessage(
                     thread_id=thread_id,
                     role="user",
-                    kind="tool_results",
+                    kind="not_run" if ends else "tool_results",
                     content=json.dumps(tool_results_blocks, ensure_ascii=False),
                     text="",
                     created_at=to_db(now),
                 )
             )
-        _count(session, usage, answers=1 if tool_results_blocks is None else 0, now=now)
+        _count(session, usage, answers=int(ends), now=now)
         thread.updated_at = to_db(now)
         session.add(thread)
         session.commit()
@@ -151,9 +166,9 @@ def add_round(
         raise
 
 
-def record_usage(session: Session, usage: Usage, *, answered: bool, now: datetime) -> None:
-    """Counts the tokens of a response whose thread is gone (``answered``: it ended the answer)."""
-    _count(session, usage, answers=int(answered), now=now)
+def record_usage(session: Session, usage: Usage, *, ends: bool, now: datetime) -> None:
+    """Counts the tokens of a response whose thread is gone (``ends``: it ended the answer)."""
+    _count(session, usage, answers=int(ends), now=now)
     session.commit()
 
 
@@ -175,7 +190,7 @@ def _count(session: Session, usage: Usage, *, answers: int, now: datetime) -> No
 
 
 def history(session: Session, thread_id: int) -> list[dict[str, Any]]:
-    """The API ``messages`` list of a thread (see the module docstring for unanswered turns)."""
+    """The API ``messages`` list of a thread (see the module docstring for which turns)."""
     turns: list[list[ChatMessage]] = []
     for m in _messages(session, thread_id):
         if m.kind == "question" or not turns:
@@ -183,8 +198,13 @@ def history(session: Session, thread_id: int) -> list[dict[str, Any]]:
         turns[-1].append(m)
     out: list[dict[str, Any]] = []
     for n, turn in enumerate(turns):
-        if n == len(turns) - 1 or _answered(turn):
-            out += [{"role": m.role, "content": json.loads(m.content)} for m in turn]
+        if n == len(turns) - 1 or _sent_again(turn):
+            for m in turn:
+                content = json.loads(m.content)
+                if out and out[-1]["role"] == m.role == "user":  # not_run, then the next question
+                    out[-1]["content"] = [*out[-1]["content"], *content]
+                else:
+                    out.append({"role": m.role, "content": content})
     return out
 
 
@@ -195,7 +215,7 @@ def thread_view(session: Session, thread_id: int) -> dict[str, Any]:
     for m in _messages(session, thread_id):
         if m.kind == "question":
             turns.append({"role": "user", "text": m.text, "at": iso(m.created_at)})
-        elif m.kind == "answer":
+        elif m.kind in ("answer", "refused"):
             last = turns[-1] if turns else None
             if last is None or last["role"] != "assistant":
                 last = {"role": "assistant", "text": "", "tools": [], "notice": None, "at": None}
@@ -257,10 +277,15 @@ def _messages(session: Session, thread_id: int) -> list[ChatMessage]:
     return list(session.exec(query.order_by(col(ChatMessage.id))).all())
 
 
-def _answered(turn: list[ChatMessage]) -> bool:
+def _sent_again(turn: list[ChatMessage]) -> bool:
+    """Whether the turn is sent again with later questions (module docstring)."""
+    if any(m.kind == "refused" for m in turn):
+        return False
     last = turn[-1]
+    if last.kind == "not_run":
+        return True
     blocks = json.loads(last.content)
-    # empty content (a refusal with no blocks) is never replayed: the API rejects it
+    # empty content is never replayed: the API rejects it
     return (
         last.kind == "answer"
         and bool(blocks)

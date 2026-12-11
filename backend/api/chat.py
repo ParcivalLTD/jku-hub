@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from collections.abc import AsyncGenerator, Iterator
+from collections.abc import AsyncGenerator
 from typing import TYPE_CHECKING, Any
 
 import anyio
@@ -13,11 +13,10 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, field_validator
 from sqlmodel import Session
-from starlette.concurrency import run_in_threadpool
 from starlette.types import Receive, Scope, Send
 
 from backend.ai import chat, store
-from backend.ai.key import make_client
+from backend.ai.key import make_async_client
 from backend.core.models import ChatThread
 
 if TYPE_CHECKING:
@@ -31,7 +30,6 @@ NO_KEY = "No Anthropic API key is stored. Run jku-hub set-anthropic-key."
 BUSY = "Another question is still being answered."
 # one answer at a time, process-wide; released when the answer ends or is stopped
 ASK_LOCK = threading.Lock()
-_END = object()
 
 log = logging.getLogger("jkuhub.chat")
 
@@ -68,48 +66,40 @@ def _line(event: dict[str, Any]) -> bytes:
 
 
 async def ndjson(
-    first: dict[str, Any], events: Iterator[dict[str, Any]], lease: Lease | None = None
+    first: dict[str, Any],
+    events: AsyncGenerator[dict[str, Any], None],
+    lease: Lease | None = None,
 ) -> AsyncGenerator[bytes, None]:
     """``first``, the events, then ``done``. Holds ASK_LOCK (taken by the caller) until it ends.
 
-    Each step of the sync loop runs in the threadpool. When the client goes away, ``NdjsonResponse``
-    closes this generator: the loop is closed too (closing the Anthropic stream, storing nothing
-    partial).
+    When the client goes away (Stop), Starlette cancels the task reading this generator. If the
+    loop is waiting for Anthropic at that moment, the cancel reaches that read and the connection
+    is closed at once; if this generator waits at a ``yield``, ``NdjsonResponse`` closes it, and
+    with it the loop. Either way the Anthropic stream is closed and nothing partial is stored.
     """
     lease = lease or Lease()
     try:
         yield _line(first)
         try:
-            while True:
-                event = await run_in_threadpool(next, events, _END)
-                if event is _END:
-                    break
-                assert isinstance(event, dict)
+            async for event in events:
                 yield _line(event)
         except Exception as exc:
             log.warning("chat answer failed: %s", type(exc).__name__)
             yield _line({"type": "error", "message": "The answer failed with an unexpected error."})
         finally:
             with anyio.CancelScope(shield=True):
-                await run_in_threadpool(_close, events)
+                await events.aclose()
         yield _line({"type": "done"})
     finally:
         lease.release()
-
-
-def _close(events: Iterator[dict[str, Any]]) -> None:
-    close = getattr(events, "close", None)
-    if close is not None:
-        close()
 
 
 class NdjsonResponse(StreamingResponse):
     """Closes its generator when the response ends, also when the client has gone away.
 
     On a disconnect Starlette only cancels the task iterating the generator. When that happens while
-    the generator waits at a ``yield`` (the usual case: the cancel waits for the threadpool step),
-    the generator stays suspended until the garbage collector finds it, holding ASK_LOCK and the
-    Anthropic stream until then.
+    the generator waits at a ``yield``, the generator stays suspended until the garbage collector
+    finds it, holding ASK_LOCK and the Anthropic stream until then.
     """
 
     def __init__(self, content: AsyncGenerator[bytes, None], lease: Lease) -> None:
@@ -174,7 +164,7 @@ def register(app: FastAPI, rt: Runtime, auth: list[Any]) -> None:
                 store.add_question(
                     s, thread_id, body.question, chat.question_blocks(body.question, now), now=now
                 )
-            client = (rt.chat_client or make_client)(key)
+            client = (rt.chat_client or make_async_client)(key)
             events = chat.answer(
                 app,
                 client,

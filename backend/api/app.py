@@ -67,8 +67,8 @@ class Runtime:
     downloads: Downloads | None = None
     # the stored Anthropic API key, or None (tests pass their own: never the real keyring)
     chat_key: Callable[[], str | None] = get_api_key
-    # builds the Anthropic client from the key; None: make_client (tests pass a mock transport)
-    chat_client: Callable[[str], anthropic.Anthropic] | None = None
+    # builds the chat's Anthropic client from the key; None: make_async_client (tests: a mock)
+    chat_client: Callable[[str], anthropic.AsyncAnthropic] | None = None
 
 
 class LoginBody(BaseModel):
