@@ -191,9 +191,9 @@
             </p>
           {/if}
           {#if news.news.changes.length + news.news.deadlines.length > 0}
-            <ul class="widget-list divide-y divide-line">
+            <ul class="grouped widget-list">
               {#each news.news.deadlines as deadline (deadline.id)}
-                <li class="space-y-0.5 px-5 py-2.5">
+                <li class="grouped-row block space-y-0.5">
                   <p class="text-xs font-semibold text-accent">New deadline</p>
                   <p class="font-medium wrap-anywhere">
                     <ExternalLink url={deadline.url} hint="opens Moodle in a new tab">
@@ -213,7 +213,9 @@
                   </p>
                 </li>
               {/each}
-              {#each news.news.changes as change (change.id)}<ChangeItem {change} />{/each}
+              {#each news.news.changes as change (change.id)}
+                <ChangeItem {change} class="grouped-row" />
+              {/each}
             </ul>
           {:else if news.since}
             <p class="mt-2 text-soft">Nothing new.</p>
