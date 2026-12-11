@@ -24,16 +24,19 @@
 {#if label}
   <span
     class={[
-      'inline-flex items-center gap-1 font-semibold',
       compact
-        ? 'text-[0.72rem] leading-tight'
-        : 'rounded-lg px-[0.4375rem] text-xs leading-5 whitespace-nowrap',
-      !compact && event.status === 'cancelled' && 'bg-bad-wash',
-      !compact && (event.status === 'moved' || event.status === 'room_changed') && 'bg-warn-wash',
-      !compact && event.status === 'new' && 'bg-accent-wash',
-      event.status === 'cancelled' && 'text-bad',
-      (event.status === 'moved' || event.status === 'room_changed') && 'text-warn',
-      event.status === 'new' && 'text-accent',
+        ? [
+            'inline-flex items-center gap-1 text-[0.72rem] leading-tight font-semibold',
+            event.status === 'cancelled' && 'text-bad',
+            (event.status === 'moved' || event.status === 'room_changed') && 'text-warn',
+            event.status === 'new' && 'text-accent',
+          ]
+        : [
+            'capsule',
+            event.status === 'cancelled' && 'capsule-bad',
+            (event.status === 'moved' || event.status === 'room_changed') && 'capsule-warn',
+            event.status === 'new' && 'capsule-accent',
+          ],
     ]}
   >
     <Icon name={ICONS[event.status]} />

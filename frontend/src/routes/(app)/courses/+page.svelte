@@ -96,7 +96,7 @@
       <ul class="card grouped">
         {#each data.courses as course, i (course.key)}
           {@const next = course.next_event}
-          <li class="course grouped-row rise" style:--i={Math.min(i, 8)}>
+          <li class="course grouped-row rise" style:--rise-delay="{Math.min(i, 8) * 25}ms">
             <span class="mark" aria-hidden="true"><Icon name="calendar" /></span>
             <div class="min-w-0 flex-1">
               <h2 class="text-base font-medium wrap-anywhere">
@@ -134,7 +134,7 @@
             </div>
             <div class="flex shrink-0 flex-col items-end gap-1 text-right">
               {#if course.open_deadlines > 0}
-                <span class="capsule warn">
+                <span class="capsule capsule-warn">
                   <Icon name="clock" />
                   {course.open_deadlines} open
                   {course.open_deadlines === 1 ? 'deadline' : 'deadlines'}
@@ -198,35 +198,5 @@
     border-radius: 9px;
     background: var(--c-accent-wash);
     color: var(--c-accent);
-  }
-
-  .capsule {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.125rem 0.5rem;
-    border-radius: 8px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-
-    &.warn {
-      background: var(--c-warn-wash);
-      color: var(--c-warn);
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .rise {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-      animation-delay: calc(var(--i, 0) * 25ms);
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
   }
 </style>

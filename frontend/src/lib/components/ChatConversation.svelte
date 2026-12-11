@@ -84,7 +84,7 @@
 
 {#snippet question(text: string, rise: boolean)}
   <div class="flex justify-end">
-    <p class={['bubble whitespace-pre-wrap wrap-anywhere', rise && 'rise']}>{text}</p>
+    <p class={['bubble whitespace-pre-wrap wrap-anywhere', rise && 'bubble-rise']}>{text}</p>
   </div>
 {/snippet}
 
@@ -110,7 +110,7 @@
             <div>
               {@render claudeLabel()}
               {#if toolSummary(turn.tools)}
-                <p class="capsule mb-3"><Icon name="check" />{toolSummary(turn.tools)}</p>
+                <p class="tool-pill mb-3"><Icon name="check" />{toolSummary(turn.tools)}</p>
               {/if}
               <Markdown text={turn.text} />
               {#if turn.notice}{@render notice(turn.notice)}{/if}
@@ -135,7 +135,7 @@
               {#if pending.tools.length > 0}
                 <ul class="mb-3 flex flex-wrap gap-1.5">
                   {#each liveToolChips(pending.tools, pending.streaming && pending.text === '') as chip, i (i)}
-                    <li class="capsule">
+                    <li class="tool-pill">
                       {#if chip.active}
                         <span class="spinner" aria-hidden="true"></span>
                       {:else}
@@ -197,7 +197,7 @@
     line-height: 1.45;
   }
 
-  .capsule {
+  .tool-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -255,8 +255,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .rise {
-      animation: rise 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    .bubble-rise {
+      animation: bubble-rise 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
 
     .spinner {
@@ -268,7 +268,7 @@
     }
   }
 
-  @keyframes rise {
+  @keyframes bubble-rise {
     from {
       opacity: 0;
       transform: translateY(10px) scale(0.98);

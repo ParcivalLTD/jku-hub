@@ -144,7 +144,7 @@
           {group.label}
           <span class="ml-1 font-normal tracking-normal">{group.items.length}</span>
         </h2>
-        <ul class="card grouped rise" style:--i={Math.min(i, 4)}>
+        <ul class="card grouped rise" style:--rise-delay="{Math.min(i, 4) * 50}ms">
           {#each group.items as deadline (deadline.id)}<DeadlineRow {deadline} {actions} />{/each}
         </ul>
       </section>
@@ -173,19 +173,5 @@
   .toggle:has(input:checked) {
     background: var(--c-accent-wash);
     color: var(--c-accent);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .rise {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-      animation-delay: calc(var(--i, 0) * 50ms);
-    }
-
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-    }
   }
 </style>

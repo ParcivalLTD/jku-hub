@@ -53,11 +53,7 @@
       </h3>
       <StatusBadge {event} />
       {#if phase === 'running' && !cancelled}
-        <span
-          class="rounded-lg bg-accent-wash px-[0.4375rem] text-xs leading-5 font-semibold text-accent"
-        >
-          Now
-        </span>
+        <span class="capsule capsule-accent"> Now </span>
       {:else if phase === 'over'}
         <span class="text-xs text-soft">Over</span>
       {/if}

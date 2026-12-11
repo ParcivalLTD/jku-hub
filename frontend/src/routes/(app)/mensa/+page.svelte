@@ -68,11 +68,11 @@
       {#each data.restaurants as restaurant, r (r)}
         {@const state = restaurantState(restaurant)}
         <section
-          class="card widget mb-5 break-inside-avoid"
-          style:--i={Math.min(r, 5)}
+          class="card widget rise mb-5 break-inside-avoid"
+          style:--rise-delay="{Math.min(r, 5) * 40}ms"
           aria-labelledby="restaurant-{r}"
         >
-          <h2 id="restaurant-{r}" class="eyebrow wrap-anywhere">
+          <h2 id="restaurant-{r}" class="eyebrow mb-2.5 wrap-anywhere">
             <Icon name="pin" />{restaurant.name}
           </h2>
           {#if state === 'closed'}
@@ -101,9 +101,7 @@
                           <p class="min-w-0 flex-1 basis-40 font-medium wrap-anywhere">
                             {dish.name}
                             {#if dish.category}
-                              <span
-                                class="ml-1 rounded-lg bg-accent-wash px-2 py-0.5 text-xs font-semibold text-accent"
-                              >
+                              <span class="capsule capsule-accent ml-1">
                                 {dish.category}
                               </span>
                             {/if}
@@ -143,47 +141,3 @@
 {:else if resource.pending || !resource.error}
   <div class="card"><Skeleton lines={8} label="Loading the menus…" /></div>
 {/if}
-
-<style>
-  .widget {
-    border-radius: 24px;
-    padding: 1.125rem 1.25rem;
-    transition:
-      --sheen 200ms ease,
-      background-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 220ms ease;
-  }
-
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-bottom: 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c-accent);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .widget {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-      animation-delay: calc(var(--i, 0) * 40ms);
-    }
-
-    @media (hover: hover) {
-      .widget:hover {
-        transform: translateY(-2px);
-      }
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-</style>

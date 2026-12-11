@@ -102,12 +102,7 @@
 <svelte:head><title>Today · JKU Hub</title></svelte:head>
 
 {#snippet eyebrow(id: string, icon: 'calendar' | 'clock' | 'bell', text: string)}
-  <h2
-    {id}
-    class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-accent uppercase"
-  >
-    <Icon name={icon} />{text}
-  </h2>
+  <h2 {id} class="eyebrow"><Icon name={icon} />{text}</h2>
 {/snippet}
 
 <header class="mb-6">
@@ -144,11 +139,11 @@
 {#if data}
   <!-- Widgets: one column on a phone, a 12-column grid on a wide screen. -->
   <div class="widgets grid grid-cols-1 gap-4 lg:grid-cols-12">
-    <div class="widget-slot rise lg:col-span-7" style:--i={0}>
+    <div class="widget-slot rise-children lg:col-span-7">
       <NextClass today={data.today} nextEvent={data.next_event} />
     </div>
 
-    <section class="widget card rise lg:col-span-5" style:--i={1} aria-labelledby="due">
+    <section class="widget card rise lg:col-span-5" style:--rise-delay="50ms" aria-labelledby="due">
       <div class="flex min-h-6 items-center justify-between gap-3">
         {@render eyebrow('due', 'clock', 'Due in the next 72 hours')}
         <a class="link text-sm whitespace-nowrap" href={resolve('/(app)/deadlines')}>
@@ -166,7 +161,11 @@
       {/if}
     </section>
 
-    <section class="widget card rise lg:col-span-7" style:--i={2} aria-labelledby="schedule">
+    <section
+      class="widget card rise lg:col-span-7"
+      style:--rise-delay="100ms"
+      aria-labelledby="schedule"
+    >
       {@render eyebrow('schedule', 'calendar', 'Schedule')}
       {#if data.today.length > 0}
         <ul class="grouped widget-list">
@@ -177,7 +176,10 @@
       {/if}
     </section>
 
-    <div class="widget-slot rise flex flex-col gap-4 lg:col-span-5" style:--i={3}>
+    <div
+      class="widget-slot rise-children flex flex-col gap-4 lg:col-span-5"
+      style:--rise-delay="150ms"
+    >
       <MensaCard />
 
       {#if news}
@@ -238,17 +240,6 @@
 <PatchErrors {actions} {deadlines} />
 
 <style>
-  /* A widget: a glass card with more room and rounder corners than a list card. */
-  .widget,
-  .widget-slot > :global(.card) {
-    border-radius: 24px;
-    overflow: hidden;
-  }
-
-  .widget {
-    padding: 1.125rem 1.25rem;
-  }
-
   .widget-slot:not(.flex) > :global(.card) {
     height: 100%;
   }
@@ -264,42 +255,5 @@
 
   .widget-list > :global(li + li::before) {
     left: calc(var(--row-inset, 1rem) + 0.25rem);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    /* On the glass itself, not on a wrapper: a fading wrapper would cut the glass off from what
-       it blurs. "backwards", so that the hover lift is not overridden once it has run. */
-    .rise:not(.widget-slot),
-    .widget-slot.rise > :global(*) {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-      animation-delay: calc(var(--i, 0) * 50ms);
-    }
-
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-    }
-  }
-
-  /* A slight lift under the pointer. */
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .widget,
-    .widget-slot > :global(.card) {
-      transition:
-        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        box-shadow 220ms ease,
-        --sheen 200ms ease,
-        background-color 180ms ease;
-    }
-
-    .widget:hover,
-    .widget-slot > :global(.card:hover) {
-      transform: translateY(-2px);
-      box-shadow:
-        var(--c-glass-shadow),
-        0 16px 40px rgb(31 38 70 / 12%);
-    }
   }
 </style>

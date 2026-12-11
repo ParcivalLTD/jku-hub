@@ -135,8 +135,8 @@
 {#if data}
   <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <div class="space-y-5">
-      <section aria-labelledby="session" class="card widget">
-        <h2 id="session" class="eyebrow"><Icon name="clock" />Study session</h2>
+      <section aria-labelledby="session" class="card widget rise">
+        <h2 id="session" class="eyebrow mb-2.5"><Icon name="clock" />Study session</h2>
         <div class="space-y-3">
           {#if studyTimer.actionError}
             <ErrorNotice title="" message={studyTimer.actionError} />
@@ -211,8 +211,8 @@
         </div>
       </section>
 
-      <section aria-labelledby="pomodoro" class="card widget" style:--i={1}>
-        <h2 id="pomodoro" class="eyebrow"><Icon name="play" />Pomodoro</h2>
+      <section aria-labelledby="pomodoro" class="card widget rise" style:--rise-delay="40ms">
+        <h2 id="pomodoro" class="eyebrow mb-2.5"><Icon name="play" />Pomodoro</h2>
         <div class="space-y-3">
           {#if pomodoro.current}
             {@const current = pomodoro.current}
@@ -283,8 +283,8 @@
       </section>
     </div>
 
-    <section aria-labelledby="overview" class="card widget" style:--i={2}>
-      <h2 id="overview" class="eyebrow"><Icon name="calendar" />Overview</h2>
+    <section aria-labelledby="overview" class="card widget rise" style:--rise-delay="80ms">
+      <h2 id="overview" class="eyebrow mb-2.5"><Icon name="calendar" />Overview</h2>
       <div class="space-y-4">
         <p>
           <span class="text-faint">Today</span>
@@ -423,47 +423,3 @@
     </div>
   {/if}
 </Dialog>
-
-<style>
-  .widget {
-    border-radius: 24px;
-    padding: 1.125rem 1.25rem;
-    transition:
-      --sheen 200ms ease,
-      background-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 220ms ease;
-  }
-
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-bottom: 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c-accent);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .widget {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-      animation-delay: calc(var(--i, 0) * 40ms);
-    }
-
-    @media (hover: hover) {
-      .widget:hover {
-        transform: translateY(-2px);
-      }
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-</style>

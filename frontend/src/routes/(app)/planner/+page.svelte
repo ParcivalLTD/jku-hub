@@ -264,9 +264,9 @@
     </div>
   {:else}
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <section aria-labelledby="modules" class="card widget">
+      <section aria-labelledby="modules" class="card widget rise">
         <div class="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 id="modules" class="eyebrow"><Icon name="calendar" />Modules</h2>
+          <h2 id="modules" class="eyebrow mb-2.5"><Icon name="calendar" />Modules</h2>
           <p class="flex items-center gap-3 text-xs text-soft" aria-hidden="true">
             <span class="inline-flex items-center gap-1">
               <span class="inline-block h-2.5 w-4 rounded-sm bg-accent"></span>done
@@ -304,8 +304,12 @@
         </ul>
       </section>
 
-      <section aria-labelledby="plan" class="card widget lg:sticky lg:top-3" style:--i={1}>
-        <h2 id="plan" tabindex="-1" class="eyebrow flex-wrap outline-none">
+      <section
+        aria-labelledby="plan"
+        class="card widget rise lg:sticky lg:top-3"
+        style:--rise-delay="40ms"
+      >
+        <h2 id="plan" tabindex="-1" class="eyebrow mb-2.5 flex-wrap outline-none">
           <Icon name="clock" />Plan by term
           <span class="font-normal tracking-normal text-soft normal-case tabular-nums">
             {formatEcts(totalPlanned(data))} planned
@@ -319,11 +323,7 @@
                   {row.term}
                   <span class="text-sm font-normal text-faint">{row.name}</span>
                   {#if row.term === data.current_term}
-                    <span
-                      class="rounded-lg bg-accent-wash px-2 py-0.5 text-xs font-semibold text-accent"
-                    >
-                      Current term
-                    </span>
+                    <span class="capsule capsule-accent"> Current term </span>
                   {/if}
                 </h3>
                 <p class="ml-auto text-sm text-soft tabular-nums">{formatEcts(row.ects)}</p>
@@ -377,47 +377,3 @@
   onclose={closePlan}
 />
 <CourseInfoDialog course={infoFor} onclose={() => (infoFor = null)} />
-
-<style>
-  .widget {
-    border-radius: 24px;
-    padding: 1.125rem 1.25rem;
-    transition:
-      --sheen 200ms ease,
-      background-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 220ms ease;
-  }
-
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-bottom: 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c-accent);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .widget {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-      animation-delay: calc(var(--i, 0) * 40ms);
-    }
-
-    @media (hover: hover) {
-      .widget:hover {
-        transform: translateY(-2px);
-      }
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-</style>

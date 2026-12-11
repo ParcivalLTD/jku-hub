@@ -28,14 +28,9 @@
 </script>
 
 {#if rows.length > 0 && !resource.error}
-  <section aria-labelledby="mensa-today" class="card overflow-hidden px-5 pt-[1.125rem]">
+  <section aria-labelledby="mensa-today" class="card widget overflow-hidden pb-0">
     <div class="flex min-h-6 items-center justify-between gap-3">
-      <h2
-        id="mensa-today"
-        class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-accent uppercase"
-      >
-        <Icon name="sun" />Mensa
-      </h2>
+      <h2 id="mensa-today" class="eyebrow"><Icon name="sun" />Mensa</h2>
       <a class="link text-sm" href={resolve('/(app)/mensa')}>Full menus</a>
     </div>
     <div class="-mx-5 mt-1.5">

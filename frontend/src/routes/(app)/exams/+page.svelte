@@ -149,7 +149,7 @@
 
     <section aria-labelledby="term-dates">
       <h2 id="term-dates" class="section-label mb-2">Term dates</h2>
-      <div class="card rise" style:--i={2}>
+      <div class="card rise" style:--rise-delay="100ms">
         {#if data.term_dates.length > 0}
           <ul class="grouped">
             {#each data.term_dates as dates, i (i)}
@@ -158,11 +158,7 @@
                 <p class="flex flex-wrap items-center gap-x-2">
                   <span class="text-base font-medium wrap-anywhere">{dates.label}</span>
                   {#if running && !hasPassed(dates.end, clock.minute)}
-                    <span
-                      class="rounded-lg bg-accent-wash px-[0.4375rem] text-xs leading-5 font-semibold text-accent"
-                    >
-                      Now
-                    </span>
+                    <span class="capsule capsule-accent"> Now </span>
                   {/if}
                 </p>
                 <p class="text-sm text-soft tabular-nums">
@@ -195,19 +191,5 @@
   .toggle:has(input:checked) {
     background: var(--c-accent-wash);
     color: var(--c-accent);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .rise {
-      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-      animation-delay: calc(var(--i, 0) * 50ms);
-    }
-
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-    }
   }
 </style>
