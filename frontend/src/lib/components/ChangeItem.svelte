@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ClassValue } from 'svelte/elements';
   import type { Change, ChangeKind, NewsChange } from '#lib/api/types.ts';
   import { changeLabel } from '#lib/events.ts';
   import { courseParam, externalUrl } from '#lib/links.ts';
@@ -13,8 +14,10 @@
     change: Change & Partial<Pick<NewsChange, 'course_key' | 'url'>>;
     /** On the news page the day is in the heading. */
     news?: boolean;
+    /** Extra classes for the row, e.g. grouped-row in an inset grouped list. */
+    class?: ClassValue;
   }
-  let { change, news = false }: Props = $props();
+  let { change, news = false, class: className }: Props = $props();
 
   const ICONS: Partial<Record<ChangeKind, IconName>> = {
     added: 'plus',
@@ -29,7 +32,10 @@
   const titleClass = $derived([removed && 'text-soft line-through']);
 </script>
 
-<li id={news ? `change-${change.id}` : undefined} class="space-y-0.5 px-4 py-2.5">
+<li
+  id={news ? `change-${change.id}` : undefined}
+  class={['flex flex-col items-stretch gap-0.5 px-4 py-2.5', className]}
+>
   <p
     class={[
       'flex items-center gap-1.5 text-xs font-semibold',

@@ -116,7 +116,7 @@
 
 <svelte:head><title>Study timer · JKU Hub</title></svelte:head>
 
-<h1 class="mb-3 text-xl font-semibold">Study timer</h1>
+<h1 class="large-title mb-6">Study timer</h1>
 
 <p role="status" class="sr-only">{notice}</p>
 
@@ -133,11 +133,11 @@
 {/if}
 
 {#if data}
-  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-    <div class="space-y-4">
-      <section aria-labelledby="session" class="card">
-        <h2 id="session" class="border-b border-line px-4 py-2.5 font-semibold">Study session</h2>
-        <div class="space-y-3 px-4 py-3">
+  <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="space-y-5">
+      <section aria-labelledby="session" class="card widget">
+        <h2 id="session" class="eyebrow"><Icon name="clock" />Study session</h2>
+        <div class="space-y-3">
           {#if studyTimer.actionError}
             <ErrorNotice title="" message={studyTimer.actionError} />
           {/if}
@@ -145,7 +145,7 @@
             <div class="flex flex-wrap items-end justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-sm text-faint">Running</p>
-                <p role="timer" class="text-4xl leading-tight font-semibold tabular-nums">
+                <p role="timer" class="readout text-6xl leading-tight font-semibold tabular-nums">
                   {formatClock(elapsed)}
                 </p>
                 <p class="font-medium wrap-anywhere">
@@ -211,9 +211,9 @@
         </div>
       </section>
 
-      <section aria-labelledby="pomodoro" class="card">
-        <h2 id="pomodoro" class="border-b border-line px-4 py-2.5 font-semibold">Pomodoro</h2>
-        <div class="space-y-3 px-4 py-3">
+      <section aria-labelledby="pomodoro" class="card widget" style:--i={1}>
+        <h2 id="pomodoro" class="eyebrow"><Icon name="play" />Pomodoro</h2>
+        <div class="space-y-3">
           {#if pomodoro.current}
             {@const current = pomodoro.current}
             <div class="flex flex-wrap items-end justify-between gap-3">
@@ -224,7 +224,7 @@
                   {current.phase === 'focus' ? 'Focus' : 'Break'}
                   <span class="font-normal text-faint">· round {current.round}</span>
                 </p>
-                <p role="timer" class="text-3xl leading-tight font-semibold tabular-nums">
+                <p role="timer" class="readout text-5xl leading-tight font-semibold tabular-nums">
                   {formatClock(current.remainingMs)}
                   <span class="text-base font-normal text-faint">left</span>
                 </p>
@@ -283,9 +283,9 @@
       </section>
     </div>
 
-    <section aria-labelledby="overview" class="card">
-      <h2 id="overview" class="border-b border-line px-4 py-2.5 font-semibold">Overview</h2>
-      <div class="space-y-4 px-4 py-3">
+    <section aria-labelledby="overview" class="card widget" style:--i={2}>
+      <h2 id="overview" class="eyebrow"><Icon name="calendar" />Overview</h2>
+      <div class="space-y-4">
         <p>
           <span class="text-faint">Today</span>
           <span class="ml-1 text-2xl font-semibold tabular-nums">
@@ -353,15 +353,15 @@
     </section>
   </div>
 
-  <section aria-labelledby="sessions" class="mt-4">
-    <h2 id="sessions" tabindex="-1" class="mb-1.5 font-semibold outline-none">
-      Sessions <span class="font-normal text-faint">latest 50</span>
+  <section aria-labelledby="sessions" class="mt-6">
+    <h2 id="sessions" tabindex="-1" class="section-label mb-2 outline-none">
+      Sessions <span class="font-normal tracking-normal normal-case">latest 50</span>
     </h2>
     <div class="card">
       {#if data.sessions.length > 0}
-        <ul class="divide-y divide-line">
+        <ul class="grouped">
           {#each data.sessions as session (session.id)}
-            <li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+            <li class="grouped-row flex-wrap gap-y-1">
               <div class="min-w-0 flex-1 basis-56">
                 <p class="font-medium wrap-anywhere">
                   <CourseLink courseKey={session.course_key}>{sessionTitle(session)}</CourseLink>
@@ -423,3 +423,47 @@
     </div>
   {/if}
 </Dialog>
+
+<style>
+  .widget {
+    border-radius: 24px;
+    padding: 1.125rem 1.25rem;
+    transition:
+      --sheen 200ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 220ms ease;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .widget {
+      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      animation-delay: calc(var(--i, 0) * 40ms);
+    }
+
+    @media (hover: hover) {
+      .widget:hover {
+        transform: translateY(-2px);
+      }
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+</style>

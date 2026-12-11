@@ -97,10 +97,10 @@
 {/snippet}
 
 <div class="mx-auto max-w-3xl">
-  <div class="mb-3 flex flex-wrap items-baseline gap-x-3">
-    <h1 class="text-xl font-semibold">News</h1>
+  <div class="mb-6">
+    <h1 class="large-title">News</h1>
     {#if feed?.since}
-      <p class="text-soft">
+      <p class="text-[0.9375rem] text-soft">
         {#if fresh > 0}
           {fresh}{firstSeen === null && feed.nextBefore !== null ? ' or more' : ''} new since your last
           visit
@@ -127,23 +127,25 @@
 
   {#if feed}
     {#if feed.changes.length > 0}
-      <div class="space-y-4" aria-busy={resource.pending || loadingMore}>
+      <div class="space-y-6" aria-busy={resource.pending || loadingMore}>
         {#each days as { day, changes } (day)}
           {@const index = changes.findIndex((change) => change.id === firstSeen)}
           {#if index === 0 && feed.since}{@render line(feed.since)}{/if}
-          <section aria-labelledby="day-{day}">
-            <h2 id="day-{day}" class="mb-1.5 font-semibold">
+          <section aria-labelledby="day-{day}" class="rise">
+            <h2 id="day-{day}" class="section-label mb-2">
               {formatRelativeDay(day, clock.today)}
               {#if day && formatRelativeDay(day, clock.today) !== formatDay(day, clock.today)}
-                <span class="font-normal text-faint">{formatDay(day, clock.today)}</span>
+                <span class="font-normal tracking-normal normal-case">
+                  {formatDay(day, clock.today)}
+                </span>
               {/if}
             </h2>
-            <ul class="card divide-y divide-line">
+            <ul class="card grouped">
               {#each changes as change, i (change.id)}
                 {#if index > 0 && i === index && feed.since}
-                  <li class="px-4">{@render line(feed.since)}</li>
+                  <li class="since px-4">{@render line(feed.since)}</li>
                 {/if}
-                <ChangeItem {change} news />
+                <ChangeItem {change} news class="grouped-row" />
               {/each}
             </ul>
           </section>
@@ -172,7 +174,7 @@
         {/if}
       </div>
     {:else}
-      <div class="card px-4 py-4 text-soft">
+      <div class="card px-5 py-4 text-soft">
         <p>No news yet. Changes that JKU Hub notices from now on are listed here.</p>
       </div>
     {/if}
@@ -182,3 +184,22 @@
 
   <p role="status" class="sr-only">{announcement}</p>
 </div>
+
+<style>
+  .since {
+    border-block: 1px solid var(--c-line);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+</style>

@@ -11,7 +11,7 @@
   import Skeleton from '#lib/components/Skeleton.svelte';
   import { courseFacts } from '#lib/courses.ts';
   import { roomName } from '#lib/events.ts';
-  import { externalUrl } from '#lib/links.ts';
+  import { courseParam, externalUrl } from '#lib/links.ts';
   import { clock } from '#lib/state/clock.svelte.ts';
   import { reloadWhenStale } from '#lib/state/reload.svelte.ts';
   import { Resource } from '#lib/state/resource.svelte.ts';
@@ -50,20 +50,19 @@
 
 <svelte:head><title>Courses · JKU Hub</title></svelte:head>
 
-<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-  <h1 class="text-xl font-semibold">
-    Courses
+<header class="mb-6 space-y-3">
+  <div>
+    <h1 class="large-title">Courses</h1>
     {#if shownTerm}
-      <span class="ml-1 text-base font-normal text-soft">{termName(shownTerm) || shownTerm}</span>
+      <p class="text-[0.9375rem] text-soft">{termName(shownTerm) || shownTerm}</p>
     {/if}
-  </h1>
+  </div>
   {#if terms.length > 0}
-    <nav class="flex flex-wrap gap-1.5 sm:ml-auto" aria-label="Choose term">
+    <nav class="glass segmented max-w-full flex-wrap" aria-label="Choose term">
       {#each terms as term (term)}
         {@const current = term === shownTerm}
         <a
           href={resolve(`/(app)/courses?term=${encodeURIComponent(term)}`)}
-          class={['btn', current && 'border-accent bg-accent-wash font-semibold']}
           aria-current={current ? 'page' : undefined}
         >
           {term}
@@ -71,7 +70,7 @@
       {/each}
     </nav>
   {/if}
-</div>
+</header>
 
 {#if badTerm}
   <p class="mb-3 text-sm text-soft">
@@ -94,64 +93,67 @@
 {#if data}
   <div aria-busy={resource.pending}>
     {#if data.courses.length > 0}
-      <ul class="card divide-y divide-line">
-        {#each data.courses as course (course.key)}
+      <ul class="card grouped">
+        {#each data.courses as course, i (course.key)}
           {@const next = course.next_event}
-          <li class="@container px-4 py-3">
-            <div
-              class="grid gap-x-6 gap-y-1 @2xl:grid-cols-[minmax(0,1fr)_16rem] @3xl:grid-cols-[minmax(0,1fr)_19rem]"
-            >
-              <div class="min-w-0">
-                <h2 class="font-medium wrap-anywhere">
-                  <CourseLink courseKey={course.key}>{course.title}</CourseLink>
-                </h2>
-                <p class="text-sm wrap-anywhere text-faint">
-                  {courseFacts({ ...course, term: '' })}
-                </p>
-                {#if course.lecturers.length > 0}
-                  <p class="text-sm wrap-anywhere text-faint">{course.lecturers.join(', ')}</p>
-                {/if}
-                {#if externalUrl(course.moodle_url)}
-                  <p class="text-sm">
-                    <ExternalLink url={course.moodle_url} hint="{course.title}, opens in a new tab">
-                      Moodle
-                    </ExternalLink>
-                  </p>
-                {/if}
-              </div>
-              <div class="min-w-0 text-sm text-soft">
+          <li class="course grouped-row rise" style:--i={Math.min(i, 8)}>
+            <span class="mark" aria-hidden="true"><Icon name="calendar" /></span>
+            <div class="min-w-0 flex-1">
+              <h2 class="text-base font-medium wrap-anywhere">
+                <CourseLink courseKey={course.key}>{course.title}</CourseLink>
+              </h2>
+              <p class="text-sm wrap-anywhere text-soft">
+                {courseFacts({ ...course, term: '' })}
+              </p>
+              {#if course.lecturers.length > 0}
+                <p class="text-sm wrap-anywhere text-soft">{course.lecturers.join(', ')}</p>
+              {/if}
+              <p class="text-sm text-soft">
                 {#if next}
-                  <p>
-                    <span class="text-faint">Next:</span>
-                    <span class="font-medium text-ink tabular-nums">
-                      {formatRelativeDay(dateKey(next.start), clock.today)},
-                      {formatTimeRange(next.start, next.end)}
-                    </span>
-                    {#if roomName(next)}<span class="wrap-anywhere">· {roomName(next)}</span>{/if}
-                  </p>
+                  <span>Next:</span>
+                  <span class="font-medium text-ink tabular-nums">
+                    {formatRelativeDay(dateKey(next.start), clock.today)},
+                    {formatTimeRange(next.start, next.end)}
+                  </span>
+                  {#if roomName(next)}<span class="wrap-anywhere">· {roomName(next)}</span>{/if}
                 {:else}
-                  <p class="text-faint">No upcoming class known</p>
+                  No upcoming class known
                 {/if}
-                {#if course.open_deadlines > 0}
-                  <p>
-                    <Icon name="clock" />
-                    {course.open_deadlines} open
-                    {course.open_deadlines === 1 ? 'deadline' : 'deadlines'}
-                  </p>
-                {/if}
-                {#if course.grade}
-                  <p>
-                    <span class="text-faint">Grade:</span>
-                    <span class="font-medium wrap-anywhere text-ink">{course.grade}</span>
-                  </p>
-                {/if}
-              </div>
+              </p>
+              {#if externalUrl(course.moodle_url)}
+                <p class="text-sm">
+                  <ExternalLink
+                    url={course.moodle_url}
+                    hint="{course.title}, opens in a new tab"
+                    class="above"
+                  >
+                    Moodle
+                  </ExternalLink>
+                </p>
+              {/if}
             </div>
+            <div class="flex shrink-0 flex-col items-end gap-1 text-right">
+              {#if course.open_deadlines > 0}
+                <span class="capsule warn">
+                  <Icon name="clock" />
+                  {course.open_deadlines} open
+                  {course.open_deadlines === 1 ? 'deadline' : 'deadlines'}
+                </span>
+              {/if}
+              {#if course.grade}
+                <span class="text-sm text-soft">
+                  Grade: <span class="font-medium wrap-anywhere text-ink">{course.grade}</span>
+                </span>
+              {/if}
+            </div>
+            {#if courseParam(course.key)}
+              <span class="text-soft" aria-hidden="true"><Icon name="right" /></span>
+            {/if}
           </li>
         {/each}
       </ul>
     {:else}
-      <div class="card px-4 py-4 text-soft">
+      <div class="card px-5 py-4 text-soft">
         {#if data.terms.length > 0}
           <p>No courses in {shownTerm ?? 'this term'}.</p>
         {:else}
@@ -163,3 +165,68 @@
 {:else if resource.pending || !resource.error}
   <div class="card"><Skeleton lines={7} label="Loading courses…" /></div>
 {/if}
+
+<style>
+  .course {
+    --row-inset: 3.875rem;
+    align-items: flex-start;
+    padding-block: 0.75rem;
+
+    /* The course link covers the whole row; the Moodle link stays on top of it. */
+    & :global(a.title-link::after) {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    & :global(.above) {
+      position: relative;
+      z-index: 1;
+    }
+
+    &:has(:global(a.title-link:hover)) {
+      background: var(--c-sunken);
+    }
+  }
+
+  .mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9px;
+    background: var(--c-accent-wash);
+    color: var(--c-accent);
+  }
+
+  .capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &.warn {
+      background: var(--c-warn-wash);
+      color: var(--c-warn);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      animation-delay: calc(var(--i, 0) * 25ms);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+</style>

@@ -91,8 +91,8 @@
 </p>
 
 {#if notFound}
-  <h1 class="mb-2 text-xl font-semibold">Unknown course</h1>
-  <div class="card space-y-2 px-4 py-4 text-soft">
+  <h1 class="large-title mb-4">Unknown course</h1>
+  <div class="card space-y-2 px-5 py-4 text-soft">
     <p class="wrap-anywhere">JKU Hub knows no course “{key}”.</p>
     <p>It may appear after the next sync with myJKU.</p>
   </div>
@@ -110,9 +110,10 @@
 
 {#if data}
   {@const facts = courseFacts(data)}
-  <header class="mb-4 space-y-0.5">
-    <h1 class="text-xl font-semibold wrap-anywhere">{data.title}</h1>
-    {#if facts}<p class="wrap-anywhere text-soft">{facts}</p>{/if}
+  <header class="card widget mb-6 space-y-1">
+    <p class="eyebrow"><Icon name="calendar" />Course</p>
+    <h1 class="large-title wrap-anywhere">{data.title}</h1>
+    {#if facts}<p class="text-[0.9375rem] wrap-anywhere text-soft">{facts}</p>{/if}
     {#if data.lecturers.length > 0}
       <p class="text-sm wrap-anywhere text-faint">{data.lecturers.join(', ')}</p>
     {/if}
@@ -128,15 +129,15 @@
   </header>
 
   <div
-    class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+    class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
     aria-busy={resource.pending}
   >
-    <div class="space-y-4">
+    <div class="space-y-6">
       <NextClass today={data.events} nextEvent={data.next_event} linked={false} />
 
       <section aria-labelledby="deadlines">
-        <h2 id="deadlines" class="mb-1.5 font-semibold">Deadlines</h2>
-        <div class="card">
+        <h2 id="deadlines" class="section-label mb-2">Deadlines</h2>
+        <div class="card grouped">
           {#if deadlines.open.length > 0}
             <ul class="divide-y divide-line">
               {#each deadlines.open as deadline (deadline.id)}
@@ -162,8 +163,8 @@
       </section>
 
       <section aria-labelledby="exams">
-        <h2 id="exams" class="mb-1.5 font-semibold">Exams</h2>
-        <div class="card overflow-hidden">
+        <h2 id="exams" class="section-label mb-2">Exams</h2>
+        <div class="card grouped">
           {#if exams.upcoming.length > 0}
             <ul class="divide-y divide-line">
               {#each exams.upcoming as exam (exam.id)}
@@ -189,10 +190,10 @@
       </section>
 
       <section aria-labelledby="grades">
-        <h2 id="grades" class="mb-1.5 font-semibold">
+        <h2 id="grades" class="section-label mb-2">
           {data.grades.length > 1 ? 'Grades' : 'Grade'}
         </h2>
-        <div class="card overflow-hidden">
+        <div class="card grouped">
           {#if data.grades.length > 0}
             <ul class="divide-y divide-line">
               {#each data.grades as grade (grade.id)}
@@ -206,12 +207,12 @@
       </section>
     </div>
 
-    <div class="space-y-4">
+    <div class="space-y-6">
       <section aria-labelledby="moodle">
-        <div class="mb-1.5 flex flex-wrap items-baseline gap-x-3">
-          <h2 id="moodle" class="font-semibold">Moodle</h2>
+        <div class="mb-2 flex flex-wrap items-baseline gap-x-3 px-4">
+          <h2 id="moodle" class="section-label px-0">Moodle</h2>
           {#if newCount > 0}
-            <span class="text-sm font-semibold text-accent">{newCount} new</span>
+            <span class="capsule">{newCount} new</span>
           {/if}
           <span class="ml-auto text-sm text-faint">
             {data.content_as_of
@@ -219,7 +220,7 @@
               : 'Not synced yet'}
           </span>
         </div>
-        <div class="card divide-y divide-line">
+        <div class="card grouped divide-y divide-line">
           {#each sections as section, i (i)}
             <section class="px-4 py-2.5" aria-labelledby="section-{i}">
               <h3 id="section-{i}" class="mb-1 text-sm font-semibold wrap-anywhere text-soft">
@@ -265,10 +266,10 @@
       {/key}
 
       <section aria-labelledby="dates">
-        <h2 id="dates" class="mb-1.5 font-semibold">
+        <h2 id="dates" class="section-label mb-2">
           All dates <span class="font-normal text-faint">{data.events.length}</span>
         </h2>
-        <div class="card overflow-hidden">
+        <div class="card grouped">
           {#if dates.upcoming.length > 0}
             <ul class="divide-y divide-line">
               {#each dates.upcoming as event (event.id)}
@@ -303,3 +304,43 @@
 
 <RegisterDialog exam={registering} onclose={() => (registering = null)} />
 <PatchErrors {actions} deadlines={allDeadlines} />
+
+<style>
+  .widget {
+    border-radius: 24px;
+    padding: 1.25rem;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-accent);
+  }
+
+  .capsule {
+    padding: 0.125rem 0.5rem;
+    border-radius: 8px;
+    background: var(--c-accent-wash);
+    color: var(--c-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .widget {
+      animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+</style>
