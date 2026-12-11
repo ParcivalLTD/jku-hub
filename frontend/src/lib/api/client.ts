@@ -1,5 +1,11 @@
+import { parseNdjson } from '../chat/ndjson';
 import { SAVED_AT_HEADER } from '../offline';
 import type {
+  AskBody,
+  ChatEvent,
+  ChatStatus,
+  ChatThread,
+  ChatThreadInfo,
   Connector,
   CourseDetail,
   CourseFilesResponse,
@@ -26,12 +32,9 @@ import type {
   Timer,
   TodayResponse,
   WeekResponse,
-  WeeklyPlan,
 } from './types';
 
 const TIMEOUT_MS = 20_000;
-/** A local model may take a while to write a plan. */
-export const AI_TIMEOUT_MS = 180_000;
 const NEWS_PAGE = 50;
 const BAD_ANSWER = 'JKU Hub sent an answer this page does not understand.';
 /** Nothing is queued while offline, so a change that did not get through is simply not made. */
@@ -207,6 +210,74 @@ async function post(path: string, body: object = {}, options: RequestOptions = {
 
 const isSession = hasKeys('id', 'started_at', 'ended_at', 'minutes');
 
+const isChatTurn: Guard = (value) =>
+  hasKeys('role', 'text', 'at')(value) &&
+  ((value as { role: unknown }).role === 'user' ||
+    ((value as { role: unknown }).role === 'assistant' &&
+      Array.isArray((value as { tools: unknown }).tools)));
+
+/** The chunks of an answer's body; reading stops, and the connection closes, with the loop. */
+async function* chunksOf(body: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array> {
+  const reader = body.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      yield value;
+    }
+  } finally {
+    // Ends the connection when the reader stopped early; nothing to do after the end.
+    reader.cancel().catch(() => {});
+  }
+}
+
+/**
+ * Asks Claude. The answer streams in as events: the promise resolves once the answer has begun,
+ * and the iteration ends after `done`, or simply ends once `signal` is aborted, which closes the
+ * connection (JKU Hub then keeps the question and drops the partial answer). Rejects like any
+ * other request when no answer begins, e.g. 409 when the chat is not set up or busy.
+ */
+async function askChat(body: AskBody, signal: AbortSignal): Promise<AsyncIterable<ChatEvent>> {
+  const path = '/api/chat/ask';
+  // Only until the answer begins: writing it may take minutes.
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await globalThis.fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.any([signal, timeout.signal]),
+    });
+  } catch (error) {
+    if (signal.aborted) throw new DOMException('Request superseded', 'AbortError');
+    if (timeout.signal.aborted) throw new ApiError('JKU Hub did not answer in time.', 0);
+    console.warn('Request failed:', path, error);
+    throw new ApiError(OFFLINE_ACTION, 0);
+  } finally {
+    clearTimeout(timer);
+  }
+  const date = response.headers.get('Date');
+  if (date) onServerDate(date);
+  onAnswer({ method: 'POST', path, savedAt: null });
+
+  if (!response.ok) {
+    let parsed: unknown = null;
+    try {
+      parsed = JSON.parse(await response.text());
+    } catch {
+      // Not JSON, or not readable: the status says enough.
+    }
+    if (response.status === 401) onUnauthorized();
+    throw new ApiError(detailOf(parsed, response.status), response.status);
+  }
+  const chunks = response.body ? chunksOf(response.body) : (async function* () {})();
+  return parseNdjson(chunks, signal);
+}
+
 export const api = {
   session: () =>
     fetchAs<SessionInfo>(hasKeys('authenticated', 'password_set'), '/api/session', {
@@ -365,10 +436,9 @@ export const api = {
   settings: (signal?: AbortSignal) =>
     fetchAs<Settings>(
       (value) =>
-        hasKeys('feed', 'notifications', 'ai', 'moodle_content')(value) &&
+        hasKeys('feed', 'notifications', 'moodle_content')(value) &&
         hasKeys('enabled', 'path')((value as Settings).feed) &&
-        hasKeys('configured', 'target', 'details')((value as Settings).notifications) &&
-        hasKeys('enabled', 'model', 'reachable')((value as Settings).ai),
+        hasKeys('configured', 'target', 'details')((value as Settings).notifications),
       '/api/settings',
       withSignal(signal),
     ),
@@ -384,20 +454,6 @@ export const api = {
   disableFeed: () => post('/api/feed/disable'),
 
   testNotification: () => post('/api/notifications/test'),
-
-  weeklyPlan: (weekStart?: string, signal?: AbortSignal) =>
-    fetchAs<WeeklyPlan>(
-      (value) =>
-        hasKeys('text', 'model', 'generated_at', 'week_start')(value) &&
-        typeof (value as WeeklyPlan).text === 'string',
-      '/api/ai/weekly-plan',
-      {
-        ...withSignal(signal),
-        method: 'POST',
-        body: weekStart ? { week_start: weekStart } : {},
-        timeoutMs: AI_TIMEOUT_MS,
-      },
-    ),
 
   // -- Moodle file downloads -------------------------------------------------------------------
 
@@ -426,4 +482,44 @@ export const api = {
 
   /** The running download stops after the current file. */
   stopDownload: () => post('/api/files/stop'),
+
+  // -- Chat with Claude ------------------------------------------------------------------------
+
+  chatStatus: (signal?: AbortSignal) =>
+    fetchAs<ChatStatus>(
+      (value) =>
+        hasKeys('enabled', 'model', 'setup', 'usage_month')(value) &&
+        hasKeys(
+          'answers',
+          'input_tokens',
+          'output_tokens',
+          'cache_read_tokens',
+          'cache_write_tokens',
+        )((value as ChatStatus).usage_month),
+      '/api/chat',
+      withSignal(signal),
+    ),
+
+  chatThreads: (signal?: AbortSignal) =>
+    fetchAs<ChatThreadInfo[]>(
+      (value) => Array.isArray(value) && value.every(hasKeys('id', 'title', 'updated_at')),
+      '/api/chat/threads',
+      withSignal(signal),
+    ),
+
+  chatThread: (id: number, signal?: AbortSignal) =>
+    fetchAs<ChatThread>(
+      (value) =>
+        hasKeys('id', 'title', 'turns')(value) &&
+        Array.isArray((value as ChatThread).turns) &&
+        (value as ChatThread).turns.every(isChatTurn),
+      `/api/chat/threads/${id}`,
+      withSignal(signal),
+    ),
+
+  deleteChatThread: async (id: number): Promise<void> => {
+    await request(`/api/chat/threads/${id}`, { method: 'DELETE' });
+  },
+
+  askChat,
 };

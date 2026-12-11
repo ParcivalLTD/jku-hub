@@ -1,10 +1,11 @@
 # JKU Hub
 
 A personal, local-first dashboard that brings **KUSSS**, **myJKU** and **Moodle** together for one
-JKU student. Read-only. Your credentials and data go only to JKU and stay on your machine.
+JKU student. Read-only. Your credentials and data go only to JKU and stay on your machine; the one
+exception is the optional chat with Claude, which you switch on with your own Anthropic key.
 
 Status: milestone 3 (timetable, deadlines, grades, exams, planner, Mensa, rooms, timer, calendar
-feed, notifications, local AI, Moodle file downloads per course). See [CHANGELOG.md](CHANGELOG.md),
+feed, notifications, Moodle file downloads per course) and the AI-first remake: a chat with Claude as the home page. See [CHANGELOG.md](CHANGELOG.md),
 [docs/feasibility.md](docs/feasibility.md) and [docs/endpoints.md](docs/endpoints.md).
 
 ## Setup (Windows)
@@ -49,7 +50,7 @@ The *Settings* page in the app shows what is on.
 |---|---|
 | Calendar feed for your calendar app | *Settings* → *Calendar feed* → create a link. Anyone with the link can read the calendar; a new link revokes the old one. Phones can use it only once they can reach this computer or your server. |
 | Push notifications (ntfy) | `JKU_HUB_NTFY_URL=https://<your ntfy server>/<long random topic>`, optional `jku-hub set-ntfy-token`. Messages carry no course names or grades unless `JKU_HUB_NTFY_DETAILS=true`. The public `ntfy.sh` is refused unless `JKU_HUB_NTFY_ALLOW_PUBLIC=true`. Rules: [docs/notifications.md](docs/notifications.md). |
-| "Plan my week" with a local model | install [Ollama](https://ollama.com) and a model, then `JKU_HUB_AI=true` and optionally `JKU_HUB_AI_MODEL=<name>` (default: the first installed model). Only a model on this machine is used unless `JKU_HUB_AI_ALLOW_REMOTE=true` (for your own server). No cloud AI is supported, on purpose. |
+| Chat with Claude (the home page) | `jku-hub set-anthropic-key` (asks for your Anthropic API key, checks it, stores it like the JKU login; `jku-hub delete-anthropic-key` removes it). Model: `JKU_HUB_CHAT_MODEL` (default `claude-opus-5-5`), effort: `JKU_HUB_CHAT_EFFORT` (default `medium`). **What goes to Anthropic:** your questions, the conversation so far, and the JKU Hub data Claude reads through its read-only tools (timetable, deadlines, exams, grades, courses, changes, Mensa, study plan, study time, rooms, sync status). **Never:** your JKU login, JKU sessions, the UI password, the feed link, the ntfy token or files. Claude can only read; it changes nothing. Conversations are kept in the local database; delete them from the sidebar. Costs are billed to your Anthropic account; *Settings* → *Assistant* shows this month's usage. Details: [docs/decisions.md](docs/decisions.md#ai-first-a-chat-with-claude-the-owners-own-key-2026-12-05). |
 | Moodle course content | `JKU_HUB_MOODLE_CONTENT=true`. It probably updates "last access to course", which lecturers can see. |
 | Moodle files on this computer | Always there, never automatic: on a course's page, *Files* → *Download files from Moodle…*, then confirm. Each opened file and folder counts as **viewed** in Moodle (lecturers can see it). Files go to `~/Uni/<term>/<course>`; choose another folder with `JKU_HUB_FILES_DIR`. A copy you changed is never overwritten. Details: [docs/api.md](docs/api.md#moodle-file-downloads-per-course-only-on-request). |
 
@@ -90,7 +91,7 @@ backend/core/         policy, HTTP client, secrets, database, change detection, 
 backend/auth/         JKU login (Playwright), session store, lockout protection
 backend/connectors/   kusss, moodle, myjku, curriculum, mensa
 backend/notify/       notification rules and the ntfy sender
-backend/ai/           local model client (Ollama) and the weekly-plan prompt
+backend/ai/           chat with Claude: key, read-only tools, storage, streaming loop
 backend/sync/         sync runner        backend/api/  HTTP API        backend/cli.py
 frontend/             SvelteKit app
 tools/recon/          Phase 0 capture and probes

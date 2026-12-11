@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
+import anthropic
 import httpx
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
@@ -19,7 +20,8 @@ from sqlalchemy import Engine, or_
 from sqlmodel import Session, col, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend.api import files, integrations, m2, m3, security
+from backend.ai.key import get_api_key
+from backend.api import chat, files, integrations, m2, m3, security
 from backend.api.serialize import (
     RECENT_CHANGE,
     VIENNA,
@@ -57,13 +59,16 @@ class Runtime:
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     # no cookies: only for public pages
     public_client: Callable[[], PoliteClient] = PoliteClient
-    # tests: stand-ins for the local model server and the ntfy server
-    ai_transport: httpx.BaseTransport | None = None
+    # tests: a stand-in for the ntfy server
     notify_transport: httpx.BaseTransport | None = None
     # runs after manual syncs and logins (the scheduler does the same after its syncs)
     after_sync: Callable[[], object] = lambda: None
     # Moodle file downloads; None: built from the stored JKU session (tests pass their own)
     downloads: Downloads | None = None
+    # the stored Anthropic API key, or None (tests pass their own: never the real keyring)
+    chat_key: Callable[[], str | None] = get_api_key
+    # builds the Anthropic client from the key; None: make_client (tests pass a mock transport)
+    chat_client: Callable[[str], anthropic.Anthropic] | None = None
 
 
 class LoginBody(BaseModel):
@@ -351,6 +356,7 @@ def create_app(rt: Runtime) -> FastAPI:
     m2.register(app, rt, auth)
     m3.register(app, rt, auth)
     integrations.register(app, rt, auth)
+    chat.register(app, rt, auth)
     files.register(app, rt, auth, rt.downloads or default_downloads(rt))
 
     # -- connectors -------------------------------------------------------------------------

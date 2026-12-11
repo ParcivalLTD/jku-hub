@@ -12,5 +12,5 @@
     {notFound ? 'This page does not exist.' : 'Something went wrong.'}
   </h1>
   <p class="text-soft">{notFound ? page.url.pathname : (page.error?.message ?? '')}</p>
-  <p><a class="link" href={resolve('/(app)')}>Go to Today</a></p>
+  <p><a class="link" href={resolve('/(app)/today')}>Go to Today</a></p>
 </main>

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAVED_AT_HEADER } from '../offline';
 import {
-  AI_TIMEOUT_MS,
   api,
   ApiError,
   isSilent,
@@ -304,14 +303,7 @@ describe('milestone 3, part 2 endpoints', () => {
       last_error: null,
       refused: null,
     },
-    ai: { enabled: false, model: null, reachable: null },
     moodle_content: false,
-  };
-  const plan = {
-    text: 'Mo: rest',
-    model: 'm',
-    generated_at: '2030-11-27T10:00:00+01:00',
-    week_start: '2030-11-25',
   };
 
   it('reads the settings', async () => {
@@ -325,7 +317,6 @@ describe('milestone 3, part 2 endpoints', () => {
     [{ something: 'else' }],
     [{ ...settings, feed: null }],
     [{ ...settings, notifications: {} }],
-    [{ ...settings, ai: { enabled: true } }],
   ])('refuses settings of the wrong shape: %j', async (body) => {
     answer(200, body);
     await expect(api.settings()).rejects.toBeInstanceOf(ApiError);
@@ -335,14 +326,6 @@ describe('milestone 3, part 2 endpoints', () => {
     ['/api/feed/rotate', '{}', () => api.rotateFeed(), 200, { path: '/feed/abc.ics' }],
     ['/api/feed/disable', '{}', () => api.disableFeed(), 204, undefined],
     ['/api/notifications/test', '{}', () => api.testNotification(), 204, undefined],
-    ['/api/ai/weekly-plan', '{}', () => api.weeklyPlan(), 200, plan],
-    [
-      '/api/ai/weekly-plan',
-      '{"week_start":"2030-11-25"}',
-      () => api.weeklyPlan('2030-11-25'),
-      200,
-      plan,
-    ],
   ])('POST %s sends JSON', async (path, body, call, status, reply) => {
     answer(status, reply);
     expect(await call()).toEqual(reply);
@@ -355,29 +338,9 @@ describe('milestone 3, part 2 endpoints', () => {
   it.each([
     ['rotate', () => api.rotateFeed(), { path: null }],
     ['rotate', () => api.rotateFeed(), {}],
-    ['weekly plan', () => api.weeklyPlan(), { ...plan, text: null }],
-    ['weekly plan', () => api.weeklyPlan(), { text: 'x' }],
   ])('%s refuses an answer of the wrong shape: %j', async (_name, call, body) => {
     answer(200, body);
     await expect(call()).rejects.toBeInstanceOf(ApiError);
-  });
-
-  it('gives a local model more time than other requests', async () => {
-    const timeout = vi.spyOn(AbortSignal, 'timeout');
-    answer(200, plan);
-    await api.weeklyPlan();
-    expect(timeout).toHaveBeenLastCalledWith(AI_TIMEOUT_MS);
-    answer(200, settings);
-    await api.settings();
-    expect(timeout).toHaveBeenLastCalledWith(20_000);
-  });
-
-  it.each([
-    [409, { detail: 'AI is off' }, 'AI is off'],
-    [503, { detail: 'the local model is unreachable' }, 'the local model is unreachable'],
-  ])('reports a %s of the weekly plan with its status', async (status, body, message) => {
-    answer(status, body);
-    await expect(api.weeklyPlan()).rejects.toMatchObject({ status, message });
   });
 
   it('reports what the ntfy server said', async () => {
@@ -494,5 +457,183 @@ describe('offline copies', () => {
     await expect(api.stopTimer()).rejects.toMatchObject({ message: OFFLINE_ACTION, status: 0 });
     expect(OFFLINE_ACTION).toContain('Nothing is queued or sent later');
     expect(answers).not.toHaveBeenCalled();
+  });
+});
+
+describe('chat', () => {
+  const status = {
+    enabled: true,
+    model: 'claude',
+    setup: null,
+    usage_month: {
+      answers: 1,
+      input_tokens: 2,
+      output_tokens: 3,
+      cache_read_tokens: 4,
+      cache_write_tokens: 5,
+    },
+  };
+  const user = { role: 'user', text: 'Hi', at: '2030-11-27T10:00:00+01:00' };
+  const assistant = { role: 'assistant', text: 'Hello', tools: [], notice: null, at: user.at };
+
+  it('reads the status, the threads and one thread', async () => {
+    answer(200, status);
+    expect(await api.chatStatus()).toEqual(status);
+    expect(sent().path).toBe('/api/chat');
+    fetchMock.mockClear();
+    answer(200, [{ id: 7, title: 'Lunch', updated_at: user.at }]);
+    await api.chatThreads();
+    expect(sent().path).toBe('/api/chat/threads');
+    fetchMock.mockClear();
+    answer(200, { id: 7, title: 'Lunch', turns: [user, assistant] });
+    expect((await api.chatThread(7)).turns).toHaveLength(2);
+    expect(sent().path).toBe('/api/chat/threads/7');
+  });
+
+  it.each([
+    ['a status without usage', () => api.chatStatus(), { ...status, usage_month: {} }],
+    ['a thread list entry without a title', () => api.chatThreads(), [{ id: 7, updated_at: '' }]],
+    [
+      'an assistant turn without tools',
+      () => api.chatThread(7),
+      { id: 7, title: 'x', turns: [{ ...assistant, tools: undefined }] },
+    ],
+    [
+      'a turn of an unknown role',
+      () => api.chatThread(7),
+      { id: 7, title: 'x', turns: [{ ...user, role: 'system' }] },
+    ],
+  ])('refuses %s', async (_name, call, body) => {
+    answer(200, body);
+    await expect(call()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('deletes a thread', async () => {
+    answer(204);
+    await api.deleteChatThread(7);
+    expect(sent().path).toBe('/api/chat/threads/7');
+    expect(sent().init.method).toBe('DELETE');
+  });
+
+  describe('asking', () => {
+    const encoder = new TextEncoder();
+
+    /** A streamed answer whose chunks arrive when pushed, and which fails once `signal` aborts. */
+    function stream(signal: AbortSignal) {
+      let control!: ReadableStreamDefaultController<Uint8Array>;
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          control = c;
+        },
+      });
+      signal.addEventListener('abort', () =>
+        control.error(new DOMException('aborted', 'AbortError')),
+      );
+      return {
+        body,
+        push: (text: string) => control.enqueue(encoder.encode(text)),
+        end: () => control.close(),
+      };
+    }
+
+    async function collect(events: AsyncIterable<unknown>): Promise<unknown[]> {
+      const seen: unknown[] = [];
+      for await (const event of events) seen.push(event);
+      return seen;
+    }
+
+    it('sends the question as JSON and streams the events', async () => {
+      fetchMock.mockImplementationOnce((_path, init) => {
+        const s = stream(init.signal as AbortSignal);
+        s.push('{"type":"thread","id":7,"title":"Lunch"}\n{"type":"text","text":"Pa');
+        s.push('sta"}\n{"type":"done"}\n');
+        s.end();
+        return Promise.resolve(new Response(s.body, { status: 200 }));
+      });
+      const events = await api.askChat(
+        { thread_id: null, question: 'Lunch?' },
+        new AbortController().signal,
+      );
+      expect(await collect(events)).toEqual([
+        { type: 'thread', id: 7, title: 'Lunch' },
+        { type: 'text', text: 'Pasta' },
+        { type: 'done' },
+      ]);
+      expect(sent().path).toBe('/api/chat/ask');
+      expect(sent().init).toMatchObject({ method: 'POST', credentials: 'same-origin' });
+      expect(sent().headers['Content-Type']).toBe('application/json');
+      expect(sent().init.body).toBe('{"thread_id":null,"question":"Lunch?"}');
+    });
+
+    it('waits for the answer to begin only so long, but not for its end', async () => {
+      vi.useFakeTimers();
+      try {
+        let push!: (text: string) => void;
+        let end!: () => void;
+        fetchMock.mockImplementationOnce((_path, init) => {
+          const s = stream(init.signal as AbortSignal);
+          push = s.push;
+          end = s.end;
+          return Promise.resolve(new Response(s.body, { status: 200 }));
+        });
+        const events = collect(await api.askChat({ question: 'x' }, new AbortController().signal));
+        await vi.advanceTimersByTimeAsync(10 * 60_000);
+        push('{"type":"done"}\n');
+        end();
+        expect(await events).toEqual([{ type: 'done' }]);
+
+        fetchMock.mockImplementationOnce(
+          (_path, init) =>
+            new Promise((_resolve, reject) => {
+              (init.signal as AbortSignal).addEventListener('abort', () =>
+                reject(new DOMException('timeout', 'AbortError')),
+              );
+            }),
+        );
+        const late = api.askChat({ question: 'x' }, new AbortController().signal);
+        const failure = expect(late).rejects.toMatchObject({
+          message: 'JKU Hub did not answer in time.',
+          status: 0,
+        });
+        await vi.advanceTimersByTimeAsync(20_000);
+        await failure;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('simply ends, without an error, once stopped', async () => {
+      const controller = new AbortController();
+      fetchMock.mockImplementationOnce((_path, init) => {
+        const s = stream(init.signal as AbortSignal);
+        s.push('{"type":"thread","id":7,"title":"Lunch"}\n');
+        return Promise.resolve(new Response(s.body, { status: 200 }));
+      });
+      const seen: unknown[] = [];
+      for await (const event of await api.askChat({ question: 'x' }, controller.signal)) {
+        seen.push(event);
+        controller.abort();
+      }
+      expect(seen).toEqual([{ type: 'thread', id: 7, title: 'Lunch' }]);
+    });
+
+    it('rejects with what JKU Hub said when no answer begins', async () => {
+      answer(409, { detail: 'Claude is busy with another answer.' });
+      await expect(
+        api.askChat({ question: 'x' }, new AbortController().signal),
+      ).rejects.toMatchObject({ message: 'Claude is busy with another answer.', status: 409 });
+      answer(401, { detail: 'not authenticated' });
+      await expect(
+        api.askChat({ question: 'x' }, new AbortController().signal),
+      ).rejects.toMatchObject({ status: 401 });
+      expect(unauthorized).toHaveBeenCalledOnce();
+    });
+
+    it('says that a question asked offline is not queued', async () => {
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await expect(
+        api.askChat({ question: 'x' }, new AbortController().signal),
+      ).rejects.toMatchObject({ message: OFFLINE_ACTION, status: 0 });
+    });
   });
 });

@@ -28,23 +28,25 @@ The password is `mock`. `node dev/mock-api.mjs --serve build` also serves the bu
 [`dev/mock-api.mjs`](dev/mock-api.mjs) lists switches for failures and other states; its grades,
 exams, courses and news are in [`dev/mock-study.mjs`](dev/mock-study.mjs), its Mensa, rooms, plan
 and study times in [`dev/mock-campus.mjs`](dev/mock-campus.mjs), its settings, calendar feed,
-notifications and weekly plan (with their switches) in [`dev/mock-settings.mjs`](dev/mock-settings.mjs), its Moodle
-file downloads (with their switches, e.g. `{"files": "running"}`) in [`dev/mock-files.mjs`](dev/mock-files.mjs). `{"down": true}` makes it stop
+notifications (with their switches) in [`dev/mock-settings.mjs`](dev/mock-settings.mjs), its Moodle
+file downloads (with their switches, e.g. `{"files": "running"}`) in [`dev/mock-files.mjs`](dev/mock-files.mjs), its chat with
+Claude (canned, streamed answers; switches `{"chat": "no-key"}`, `"busy"`, `"stream-error"`,
+`"refusal"`, `"cut-off"`, `"malformed"`, `"slow"`) in [`dev/mock-chat.mjs`](dev/mock-chat.mjs). `{"down": true}` makes it stop
 answering, like a backend that is not running. The app never imports any of them (eslint enforces
 that).
 
 ## Layout
 
-| Path                  | Contents                                                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/*.ts`        | Pure logic with unit tests: Vienna time, week layout, urgency, wording, grades, exams, search, news feed, planner, Mensa, rooms, timer, settings, file downloads, offline rules |
-| `src/lib/api/`        | Contract types and the API client                                                                                                                                               |
-| `src/lib/state/`      | Reactive state: clock, resources, connectors, search, optimistic deadline changes, study timer, pomodoro, offline, weekly plan, course files                                    |
-| `src/lib/components/` | Components                                                                                                                                                                      |
-| `src/routes/`         | `/login`, `/` (Today), `/week`, `/deadlines`, `/courses`, `/courses/[key]`, `/exams`, `/grades`, `/news`, `/planner`, `/mensa`, `/rooms`, `/timer`, `/settings`                 |
-| `src/service-worker/` | The service worker (own `tsconfig.json`, no DOM); its logic is `src/lib/sw.ts`                                                                                                  |
-| `static/`             | `manifest.webmanifest` and the app icons (drawn from `favicon.svg`)                                                                                                             |
-| `static/theme.js`     | Sets the theme before the first paint                                                                                                                                           |
+| Path                  | Contents                                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/*.ts`        | Pure logic with unit tests: Vienna time, week layout, urgency, wording, grades, exams, search, news feed, planner, Mensa, rooms, timer, settings, file downloads, offline rules       |
+| `src/lib/api/`        | Contract types and the API client                                                                                                                                                     |
+| `src/lib/state/`      | Reactive state: clock, resources, connectors, search, optimistic deadline changes, study timer, pomodoro, offline, course files                                                       |
+| `src/lib/components/` | Components                                                                                                                                                                            |
+| `src/routes/`         | `/login`, `/` (Ask), `/chat/[id]`, `/today`, `/week`, `/deadlines`, `/courses`, `/courses/[key]`, `/exams`, `/grades`, `/news`, `/planner`, `/mensa`, `/rooms`, `/timer`, `/settings` |
+| `src/service-worker/` | The service worker (own `tsconfig.json`, no DOM); its logic is `src/lib/sw.ts`                                                                                                        |
+| `static/`             | `manifest.webmanifest` and the app icons (drawn from `favicon.svg`)                                                                                                                   |
+| `static/theme.js`     | Sets the theme before the first paint                                                                                                                                                 |
 
 ## Rules
 
@@ -66,10 +68,8 @@ that).
 - Settings (`/settings`, `g ,`): the calendar feed's link is a secret. It is built only from
   `window.location.origin` and a `/feed/<one segment>` path (`feedLink` in `settings.ts`), and a new
   link replaces the old one only after a confirmation. Everything that comes from JKU Hub's
-  configuration (notifications, AI, Moodle course content) is shown read-only, with how to change it.
+  configuration (notifications, Moodle course content) is shown read-only, with how to change it.
   The ntfy target shows host and topic only (`ntfyTarget`), never a token.
-- The weekly plan of the local model is plain text (`planText`), never HTML or Markdown, always
-  labelled "Generated by a local model, may be wrong". When AI is off, Today shows nothing about it.
 - Moodle file downloads (course page, "Files", only for a course with a Moodle course): a download
   opens each file and folder in Moodle, which marks it as viewed. So `POST /api/courses/{key}/files`
   is sent only from the "Download" button of `DownloadDialog.svelte`, which says what Moodle records
@@ -84,7 +84,7 @@ that).
 reading: network first, the kept copy only when JKU Hub cannot be reached, marked with
 `X-JKU-Hub-Saved-At` so that the page says "Offline, data from …". `/api/session`, `/api/health`,
 search answers, `/api/settings` (it holds the feed's secret link), `/api/feed/*`,
-`/api/notifications/*`, `/api/ai/*`, `/api/files/*` and `/api/courses/{key}/files` are never kept
+`/api/notifications/*`, `/api/chat/*`, `/api/files/*` and `/api/courses/{key}/files` are never kept
 (checked on the path with its %-escapes decoded, as the backend routes it), and the service worker never touches the
 calendar feed (`/feed/*`) at all, not even offline. All kept answers are deleted on logout (before
 and after the request), on any 401 and when the login page opens; an answer still on its way during

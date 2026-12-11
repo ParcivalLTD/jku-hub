@@ -24,7 +24,7 @@ from backend.api.app import Runtime, create_app, default_downloads
 from backend.connectors.base import SyncResult
 from backend.core.config import Settings
 from backend.core.db import make_engine
-from backend.core.models import Course, Deadline, DownloadedFile
+from backend.core.models import SCHEMA_VERSION, Course, Deadline, DownloadedFile
 from backend.files.job import Downloads
 from tests.core.test_auth import MemoryKeyring
 from tests.core.test_runner_api import PASSWORD, FakeConnector, runner
@@ -297,5 +297,5 @@ def test_v3_database_gains_the_table_and_keeps_its_data(tmp_path: Path) -> None:
         )
     with closing(sqlite3.connect(db)) as c:
         assert c.execute("SELECT value FROM appstate WHERE key='schema_version'").fetchone() == (
-            "4",
+            str(SCHEMA_VERSION),
         )

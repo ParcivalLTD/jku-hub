@@ -4,7 +4,8 @@
 // - GET /api answers are fetched from the network first; only when the network fails is the kept
 //   copy answered, marked with SAVED_AT_HEADER so that the page can say how old it is.
 // - Nothing else is ever answered from a cache, and nothing is ever queued or sent later.
-// - Settings, calendar feed, notification, AI and Moodle file download answers are never kept
+// - Chat requests other than GET (asking, deleting a thread) are left to the browser.
+// - Settings, calendar feed, notification, chat and Moodle file download answers are never kept
 //   (see offline.ts), and the feed itself (/feed/*) is left to the browser entirely.
 // - All kept API answers are deleted on logout, on any 401, and when the login page opens.
 
@@ -45,6 +46,20 @@ function isHtml(response: Response): boolean {
 
 function isJson(response: Response): boolean {
   return (response.headers.get('Content-Type') ?? '').toLowerCase().includes('application/json');
+}
+
+/**
+ * The chat's part of the API, as the backend routes it: it decodes %-escapes first, so
+ * "/api/%63hat/ask" is the chat too.
+ */
+export function isChatPath(pathname: string): boolean {
+  let path: string;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    return false;
+  }
+  return path === '/api/chat' || path.startsWith('/api/chat/');
 }
 
 export function createWorker(deps: WorkerDeps) {
@@ -189,6 +204,9 @@ export function createWorker(deps: WorkerDeps) {
     if (isFeedPath(url.pathname)) return null;
     if (isApiPath(url.pathname)) {
       if (request.mode === 'navigate') return null;
+      // Asking streams the answer for minutes; the browser does it directly, so that Stop closes
+      // the real connection. Nothing in the chat is ever kept anyway.
+      if (request.method !== 'GET' && isChatPath(url.pathname)) return null;
       if (request.method === 'POST' && url.pathname === '/api/logout') return logout(request);
       if (isSavedApi(request.method, url, origin)) return networkFirst(request, waitUntil);
       return passApi(request);

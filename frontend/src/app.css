@@ -1,44 +1,50 @@
 @import 'tailwindcss';
 
-/* Neutral palette with one accent. Red and amber are reserved for problems and urgency. */
+/* Calm, chat-first: neutral surfaces, subtle borders and one accent (indigo). Red and amber are
+   reserved for problems and urgency. Every text colour meets WCAG AA (4.5:1) on page, card,
+   sunken, sidebar and accent-wash; line-strong (control borders) meets 3:1. */
 :root {
   color-scheme: light;
-  --c-page: #f6f7f7;
+  --c-page: #f7f7f8;
   --c-card: #ffffff;
-  --c-sunken: #eef0f0;
-  --c-line: #dde1e2;
-  --c-line-strong: #868f93;
-  --c-ink: #1a2124;
-  --c-soft: #4a5459;
-  --c-faint: #5d676c;
-  --c-accent: #0d6573;
-  --c-accent-hover: #0a4f5a;
-  --c-accent-wash: #e2f0f2;
+  --c-sunken: #f0f0f2;
+  --c-sidebar: #fbfbfc;
+  --c-line: #e4e4e7;
+  --c-line-strong: #8b8b94;
+  --c-ink: #18181b;
+  --c-soft: #4f4f57;
+  --c-faint: #61616a;
+  --c-accent: #4453c7;
+  --c-accent-hover: #3542a8;
+  --c-accent-wash: #eceefb;
   --c-on-accent: #ffffff;
-  --c-bad: #a82a22;
-  --c-bad-wash: #fbeceb;
+  --c-bad: #b42318;
+  --c-bad-wash: #fdeceb;
   --c-warn: #7d5200;
   --c-warn-wash: #fbf2dd;
+  --c-shadow: rgb(24 24 27 / 6%);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --c-page: #14181a;
-  --c-card: #1b2023;
-  --c-sunken: #22282b;
-  --c-line: #30383c;
-  --c-line-strong: #6f7a80;
-  --c-ink: #e7ebec;
-  --c-soft: #b5bfc4;
-  --c-faint: #98a3a9;
-  --c-accent: #62c3d2;
-  --c-accent-hover: #8ad6e2;
-  --c-accent-wash: #17343a;
-  --c-on-accent: #0a1f23;
+  --c-page: #111113;
+  --c-card: #19191c;
+  --c-sunken: #212125;
+  --c-sidebar: #151518;
+  --c-line: #2c2c31;
+  --c-line-strong: #74747d;
+  --c-ink: #ececee;
+  --c-soft: #b6b6bd;
+  --c-faint: #9b9ba4;
+  --c-accent: #9aa8fa;
+  --c-accent-hover: #bcc5fc;
+  --c-accent-wash: #232849;
+  --c-on-accent: #11152e;
   --c-bad: #ff9a90;
   --c-bad-wash: #3a211f;
   --c-warn: #e8bd6a;
   --c-warn-wash: #352a14;
+  --c-shadow: rgb(0 0 0 / 30%);
 }
 
 @theme inline {
@@ -46,6 +52,7 @@
   --color-page: var(--c-page);
   --color-card: var(--c-card);
   --color-sunken: var(--c-sunken);
+  --color-sidebar: var(--c-sidebar);
   --color-line: var(--c-line);
   --color-line-strong: var(--c-line-strong);
   --color-ink: var(--c-ink);
@@ -86,7 +93,7 @@
   :focus-visible {
     outline: 2px solid var(--c-accent);
     outline-offset: 2px;
-    border-radius: 3px;
+    border-radius: 4px;
   }
 
   ::placeholder {
@@ -103,7 +110,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(10 16 18 / 45%);
+    background: rgb(9 9 11 / 45%);
   }
 
   ins {
@@ -115,7 +122,8 @@
   .card {
     background: var(--c-card);
     border: 1px solid var(--c-line);
-    border-radius: 8px;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px var(--c-shadow);
   }
 
   .btn {
@@ -126,7 +134,7 @@
     min-height: 2.15rem;
     padding: 0.2rem 0.7rem;
     border: 1px solid var(--c-line-strong);
-    border-radius: 6px;
+    border-radius: 10px;
     background: var(--c-card);
     color: var(--c-ink);
     font-size: 0.87rem;
@@ -164,7 +172,7 @@
     min-height: 2.15rem;
     padding: 0.2rem 0.6rem;
     border: 1px solid var(--c-line-strong);
-    border-radius: 6px;
+    border-radius: 12px;
     background: var(--c-card);
     color: var(--c-ink);
     font-size: 0.9rem;

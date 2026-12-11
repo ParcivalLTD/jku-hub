@@ -1,4 +1,4 @@
-// Development only: invented settings, calendar feed, ntfy and local-AI answers for mock-api.mjs.
+// Development only: invented settings, calendar feed and ntfy answers for mock-api.mjs.
 // Everything here is made up; nothing is sent anywhere.
 //
 // Switches (POST /__mock):
@@ -6,9 +6,6 @@
 //   {"badFeedPath": true}   the API sends a feed path that leads to another host
 //   {"notify": "off" | "on" | "details" | "never" | "error" | "refused" | "xss"}
 //   {"testFails": 502}      the test message fails with this status (409, 502 or 500)
-//   {"ai": "off" | "on" | "unreachable" | "unchecked" | "xss"}
-//   {"aiFails": 409}        the weekly plan fails with this status (409, 503 or 500)
-//   {"aiLatency": 3000}     the local model takes this long
 //   {"moodleContent": true} {"failSettings": true} {"failFeedAction": true}
 
 import { Failure } from './mock-campus.mjs';
@@ -74,36 +71,7 @@ const NOTIFY = {
   },
 };
 
-const AI = {
-  off: { enabled: false, model: null, reachable: null },
-  on: { enabled: true, model: 'mock-llama3.1:8b', reachable: true },
-  unreachable: { enabled: true, model: 'mock-qwen2.5:14b', reachable: false },
-  unchecked: { enabled: true, model: 'mock-llama3.1:8b', reachable: null },
-  xss: { enabled: true, model: `<b>bold</b>${XSS}`, reachable: true },
-};
-
-const PLAN = `Suggestion for this week (invented by the mock, may be wrong)
-
-- Mon: after Erfundene Algorithmen, start Übungsblatt 5 (about 2 hours).
-- Tue: classes until 17:00. In the evening, 45 minutes of Lineare Beispielgebra.
-- Wed: finish and submit Übungsblatt 5 before it is due.
-- Thu: Checkmark Einheit 6; then prepare for Friday's exam.
-- Fri: exam Erfundene Algorithmen at 09:00, HS 91. Afternoon off.
-- Sat–Sun: Projektabgabe Teil 1, about 4 hours in two blocks.
-
-**Tip:** keep Thursday evening free for the exam.`;
-
-const XSS_PLAN = `<script>alert('plan')</script>
-<img src=x onerror="alert('img')">
-**Bold?** [click me](javascript:alert(1)) <a href="javascript:alert(1)">a link</a>
-# Not a heading
-\u202eright-to-left override\u202c and a null\u0000 byte
-
-
-
-${'Very-long-word-without-any-break-'.repeat(8)}end`;
-
-export function createSettings({ now, iso, dayOf, mondayOf }) {
+export function createSettings({ now, iso }) {
   let secret = newSecret();
   /** Moments set by the test message; until then the preset's times are used. */
   let sentAt = null;
@@ -121,8 +89,6 @@ export function createSettings({ now, iso, dayOf, mondayOf }) {
       refused: preset.refused,
     };
   }
-
-  const aiOf = (flags) => AI[flags.ai ?? 'on'] ?? AI.on;
 
   return {
     setFlags(flags) {
@@ -147,7 +113,6 @@ export function createSettings({ now, iso, dayOf, mondayOf }) {
                 : `/feed/${secret}.ics`,
         },
         notifications: notifications(flags),
-        ai: aiOf(flags),
         moodle_content: flags.moodleContent === true,
       };
     },
@@ -177,28 +142,6 @@ export function createSettings({ now, iso, dayOf, mondayOf }) {
       sentAt = now();
       sendError = null;
       return null;
-    },
-
-    async weeklyPlan(flags, body) {
-      const ai = aiOf(flags);
-      if (flags.aiLatency) await new Promise((r) => setTimeout(r, Number(flags.aiLatency)));
-      const week = body.week_start ?? mondayOf(dayOf(now()));
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Failure(422, 'week_start is not a date');
-      const status = Number(flags.aiFails ?? 0);
-      if (!ai.enabled || status === 409) throw new Failure(409, 'AI is switched off');
-      if (ai.reachable === false || status === 503) {
-        throw new Failure(
-          503,
-          `the local model at 127.0.0.1:11434 did not answer${flags.ai === 'xss' ? ` ${XSS}` : ''}`,
-        );
-      }
-      if (status) throw new Failure(status, `the model crashed ${XSS}`);
-      return {
-        text: flags.ai === 'xss' ? XSS_PLAN : PLAN,
-        model: ai.model,
-        generated_at: iso(now()),
-        week_start: mondayOf(week),
-      };
     },
 
     /** GET /feed/<secret>.ics: no login, like calendar apps need it. null for any other secret. */

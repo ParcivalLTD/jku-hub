@@ -35,6 +35,7 @@ function press(...keys: KeyInput[]): ShortcutAction | null {
 
 describe('step', () => {
   it.each([
+    ['a', 'ask'],
     ['t', 'today'],
     ['w', 'week'],
     ['d', 'deadlines'],
@@ -85,6 +86,7 @@ describe('step', () => {
   it('lists every shortcut in the help', () => {
     const listed = SHORTCUTS.map((shortcut) => shortcut.keys.join(' '));
     const all = [
+      'g a',
       'g t',
       'g w',
       'g d',

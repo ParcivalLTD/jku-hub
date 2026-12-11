@@ -174,7 +174,8 @@ describe('API answers', () => {
     '/api/settings',
     '/api/feed/rotate',
     '/api/notifications/test',
-    '/api/ai/weekly-plan',
+    '/api/chat/threads',
+    '/api/chat/threads/7',
     '/api/courses/2030W-999.001/files',
     '/api/courses/2030W-999.001/%66iles',
     '/api/files/stop',
@@ -194,7 +195,6 @@ describe('API answers', () => {
     '/api/feed/rotate',
     '/api/feed/disable',
     '/api/notifications/test',
-    '/api/ai/weekly-plan',
     '/api/courses/2030W-999.001/files',
     '/api/files/stop',
   ])('POST %s is sent on as it is and not kept', async (path) => {
@@ -205,6 +205,16 @@ describe('API answers', () => {
     expect(await response.json()).toEqual({ path: '/feed/new.ics' });
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(storage.paths(API)).toEqual([]);
+  });
+
+  it.each([
+    ['POST', '/api/chat/ask'],
+    ['POST', '/api/%63hat/ask'],
+    ['DELETE', '/api/chat/threads/7'],
+  ])('%s %s is left to the browser, so that Stop closes the connection', (method, path) => {
+    const request = new Request(ORIGIN + path, { method, body: method === 'POST' ? '{}' : null });
+    expect(worker().handle(request, waitUntil)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('keeps at most so many, dropping the oldest', async () => {

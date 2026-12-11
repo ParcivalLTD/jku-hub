@@ -1,18 +1,14 @@
-"""Settings, calendar feed and local AI routes (backend/api/integrations.py).
-
-No network: the local model server is an httpx.MockTransport that records what it gets.
-"""
+"""Settings and calendar feed routes (backend/api/integrations.py)."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import httpx
 import keyring
 import pytest
 from fastapi.testclient import TestClient
@@ -42,54 +38,25 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 @dataclass
-class FakeOllama:
-    models: list[str] = field(default_factory=lambda: ["qwen-test:9b"])
-    answer: str = "Monday: work on Abgabe Drachenfutter 14:00-16:00."
-    status: int = 200
-    down: bool = False
-    requests: list[httpx.Request] = field(default_factory=list)
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        if self.down:
-            raise httpx.ConnectError("refused")
-        if self.status != 200:
-            return httpx.Response(self.status)
-        if request.url.path == "/api/tags":
-            return httpx.Response(200, json={"models": [{"name": m} for m in self.models]})
-        if request.url.path == "/api/chat":
-            return httpx.Response(
-                200, json={"message": {"role": "assistant", "content": self.answer}}
-            )
-        return httpx.Response(404)
-
-    def chats(self) -> list[dict[str, Any]]:
-        return [json.loads(r.content) for r in self.requests if r.url.path == "/api/chat"]
-
-
-@dataclass
 class Env:
     client: TestClient
     anonymous: TestClient
     engine: Engine
-    ollama: FakeOllama
 
 
 def make_env(tmp_path: Path, **settings: Any) -> Env:
     security.set_ui_password(PASSWORD)
     r = runner(tmp_path, FakeConnector(SyncResult()))
-    ollama = FakeOllama()
     runtime = Runtime(
         r.engine,
         r,
         Settings(scheduler=False, allowed_hosts=["testserver"], **settings),
         now=lambda: NOW,
-        ai_transport=httpx.MockTransport(ollama.handle),
     )
     app = create_app(runtime)
     client = TestClient(app)
     assert client.post("/api/login", json={"password": PASSWORD}).status_code == 204
-    return Env(client, TestClient(app), r.engine, ollama)
+    return Env(client, TestClient(app), r.engine)
 
 
 @pytest.fixture
@@ -137,7 +104,6 @@ def test_settings_need_login(env: Env) -> None:
     assert env.anonymous.get("/api/settings").status_code == 401
     assert env.anonymous.post("/api/feed/rotate", json={}).status_code == 401
     assert env.anonymous.post("/api/feed/disable", json={}).status_code == 401
-    assert env.anonymous.post("/api/ai/weekly-plan", json={}).status_code == 401
 
 
 def test_settings_defaults_everything_off(env: Env) -> None:
@@ -152,10 +118,8 @@ def test_settings_defaults_everything_off(env: Env) -> None:
             "last_error": None,
             "refused": None,
         },
-        "ai": {"enabled": False, "model": None, "reachable": None},
         "moodle_content": False,
     }
-    assert env.ollama.requests == []  # AI off: the model server is not even asked
 
 
 def test_notification_target_never_shows_credentials(tmp_path: Path) -> None:
@@ -283,91 +247,3 @@ def test_feed_includes_registration_periods(env: Env) -> None:
         for e in Calendar.from_ical(env.anonymous.get(path).content).walk("VEVENT")
     ]
     assert found == ["LVA-Anmeldung 2031S"]
-
-
-# -- local AI ------------------------------------------------------------------------------
-
-
-def test_ai_off_is_409_and_asks_nobody(env: Env) -> None:
-    r = env.client.post("/api/ai/weekly-plan", json={})
-    assert r.status_code == 409
-    assert env.ollama.requests == []
-
-
-def test_ai_status_when_on(tmp_path: Path) -> None:
-    e = make_env(tmp_path, ai=True)
-    assert e.client.get("/api/settings").json()["ai"] == {
-        "enabled": True,
-        "model": "qwen-test:9b",
-        "reachable": True,
-    }
-    e.ollama.down = True
-    assert e.client.get("/api/settings").json()["ai"]["reachable"] is False
-
-
-def test_ai_configured_model_must_be_installed(tmp_path: Path) -> None:
-    e = make_env(tmp_path, ai=True, ai_model="missing")
-    assert e.client.get("/api/settings").json()["ai"] == {
-        "enabled": True,
-        "model": "missing",
-        "reachable": False,
-    }
-    r = e.client.post("/api/ai/weekly-plan", json={})
-    assert r.status_code == 503
-    assert "not installed" in r.json()["detail"]
-
-
-def test_ai_weekly_plan(tmp_path: Path) -> None:
-    e = make_env(tmp_path, ai=True, ai_model="qwen-test")
-    e.ollama.models = ["qwen-test:latest"]
-    seed(
-        e.engine,
-        klass("mon", datetime(2030, 10, 7, 8, 0, tzinfo=UTC)),
-        klass("next-week", datetime(2030, 10, 14, 8, 0, tzinfo=UTC), title="Nächste Woche"),
-        deadline("d", NOW + timedelta(days=2)),
-        deadline("past", NOW - timedelta(days=1), title="Schon vorbei"),
-    )
-    r = e.client.post("/api/ai/weekly-plan", json={})
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["text"] == e.ollama.answer
-    assert body["model"] == "qwen-test"
-    assert body["week_start"] == "2030-10-07"
-    [chat] = e.ollama.chats()
-    prompt = chat["messages"][1]["content"]
-    assert "Drachenkunde 1" in prompt and "Abgabe Drachenfutter" in prompt
-    assert "Nächste Woche" not in prompt and "Schon vorbei" not in prompt
-    assert chat["stream"] is False
-
-
-def test_ai_week_start_is_a_monday(tmp_path: Path) -> None:
-    e = make_env(tmp_path, ai=True)
-    r = e.client.post("/api/ai/weekly-plan", json={"week_start": "2030-10-16"})
-    assert r.json()["week_start"] == "2030-10-14"
-
-
-def test_ai_unreachable_is_503(tmp_path: Path) -> None:
-    e = make_env(tmp_path, ai=True)
-    e.ollama.down = True
-    r = e.client.post("/api/ai/weekly-plan", json={})
-    assert r.status_code == 503
-    assert r.json()["detail"] == "the local model server is not reachable"
-
-
-def test_ai_think_blocks_are_removed(tmp_path: Path) -> None:
-    e = make_env(tmp_path, ai=True)
-    e.ollama.answer = "<think>secret reasoning</think>\nMonday: rest."
-    assert e.client.post("/api/ai/weekly-plan", json={}).json()["text"] == "Monday: rest."
-
-
-def test_ai_remote_url_refused_without_permission(tmp_path: Path) -> None:
-    e = make_env(tmp_path, ai=True, ai_url="http://192.168.1.20:11434")
-    assert e.client.get("/api/settings").json()["ai"]["reachable"] is False
-    r = e.client.post("/api/ai/weekly-plan", json={})
-    assert r.status_code == 503
-    assert e.ollama.requests == []
-    (tmp_path / "b").mkdir()
-    allowed = make_env(
-        tmp_path / "b", ai=True, ai_url="http://192.168.1.20:11434", ai_allow_remote=True
-    )
-    assert allowed.client.get("/api/settings").json()["ai"]["reachable"] is True

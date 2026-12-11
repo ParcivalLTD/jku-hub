@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def to_db(value: datetime) -> datetime:
@@ -242,3 +242,42 @@ class DownloadedFile(SQLModel, table=True):
     size: int
     sha256: str
     downloaded_at: datetime
+
+
+class ChatThread(SQLModel, table=True):
+    """A conversation with the chat assistant (docs/api.md). Deleting it deletes its messages."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    title: str
+    created_at: datetime
+    updated_at: datetime = Field(index=True)
+
+
+class ChatMessage(SQLModel, table=True):
+    """One turn of a chat thread, kept exactly as sent to or returned by the API."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    thread_id: int = Field(foreign_key="chatthread.id", ondelete="CASCADE", index=True)
+    role: str  # "user" | "assistant"
+    kind: str  # "question" | "answer" | "tool_results"
+    content: str  # JSON: the API content blocks exactly as returned (block.to_dict()) or sent
+    text: str  # shown in the UI: the question or the joined answer text; "" for tool_results
+    tools: str = "[]"  # JSON list of tool labels
+    notice: str | None = None
+    model: str | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    created_at: datetime = Field(index=True)
+
+
+class ChatUsage(SQLModel, table=True):
+    """Tokens and answers per calendar month (Europe/Vienna), kept when threads are deleted."""
+
+    month: str = Field(primary_key=True)  # "YYYY-MM" in Europe/Vienna
+    answers: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
