@@ -190,7 +190,7 @@
   </div>
 
   {#if !asking}
-    <div class="column rest space-y-7">
+    <div class="column rest flex flex-col gap-7">
       <!-- Suggestions or setup -------------------------------------------------------->
       {#if noKey}
         <section aria-labelledby="setup" class="card space-y-3 rounded-3xl px-5 py-4">
@@ -214,7 +214,7 @@
           </p>
         {/if}
         <section aria-label="Suggestions">
-          <ul class="flex flex-wrap gap-2">
+          <ul class="chips flex flex-wrap gap-2">
             {#each SUGGESTIONS as suggestion (suggestion)}
               <li>
                 <button
@@ -232,7 +232,7 @@
       {/if}
 
       <!-- Glance: each card asks about what it shows ------------------------------------>
-      <section aria-label="At a glance">
+      <section class="glance" aria-label="At a glance">
         {#if view}
           <ul class="widgets">
             {#each widgets as widget (widget.key)}
@@ -355,6 +355,41 @@
   @media (pointer: coarse) {
     .chip {
       min-height: 2.75rem;
+    }
+  }
+
+  /* A phone: the glance widgets first, above the fold, and the suggestions as one row that
+     scrolls sideways, fading out at the right edge. The DOM order stays as on a wide screen. */
+  @media (width < 40rem) {
+    .glance {
+      order: -1;
+    }
+
+    .chips {
+      flex-wrap: nowrap;
+      /* To the screen's edges, with room for the chips' shadow and the fade. */
+      margin: -0.375rem -1rem;
+      padding: 0.375rem 2.5rem 0.375rem 1rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      /* Keyboard focus scrolls a chip clear of the fade. */
+      scroll-padding-inline: 1rem 2.5rem;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    .chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chips > li {
+      flex: none;
+      scroll-snap-align: start;
+    }
+
+    .chip {
+      min-height: 2.75rem;
+      white-space: nowrap;
     }
   }
 

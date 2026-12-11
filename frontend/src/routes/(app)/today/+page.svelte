@@ -137,93 +137,93 @@
 {/if}
 
 {#if data}
-  <!-- Widgets: one column on a phone, a 12-column grid on a wide screen. -->
-  <div class="widgets grid grid-cols-1 gap-4 lg:grid-cols-12">
-    <div class="widget-slot rise-children lg:col-span-7">
-      <NextClass today={data.today} nextEvent={data.next_event} />
+  <!-- Widgets: one column on a phone; on a wide screen two stacks, each widget as tall as its
+       content (next class and schedule; deadlines, mensa and news). -->
+  <div class="widgets grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+    <div class="flex flex-col gap-4 lg:col-span-7">
+      <div class="rise-children">
+        <NextClass today={data.today} nextEvent={data.next_event} />
+      </div>
+
+      <section class="widget card rise" style:--rise-delay="100ms" aria-labelledby="schedule">
+        {@render eyebrow('schedule', 'calendar', 'Schedule')}
+        {#if data.today.length > 0}
+          <ul class="grouped widget-list">
+            {#each data.today as event (event.id)}<EventRow {event} />{/each}
+          </ul>
+        {:else}
+          <p class="mt-2 text-soft">Nothing scheduled today.</p>
+        {/if}
+      </section>
     </div>
 
-    <section class="widget card rise lg:col-span-5" style:--rise-delay="50ms" aria-labelledby="due">
-      <div class="flex min-h-6 items-center justify-between gap-3">
-        {@render eyebrow('due', 'clock', 'Due in the next 72 hours')}
-        <a class="link text-sm whitespace-nowrap" href={resolve('/(app)/deadlines')}>
-          All deadlines
-        </a>
+    <div class="flex flex-col gap-4 lg:col-span-5">
+      <section class="widget card rise" style:--rise-delay="50ms" aria-labelledby="due">
+        <div class="flex min-h-6 items-center justify-between gap-3">
+          {@render eyebrow('due', 'clock', 'Due in the next 72 hours')}
+          <a class="link text-sm whitespace-nowrap" href={resolve('/(app)/deadlines')}>
+            All deadlines
+          </a>
+        </div>
+        {#if deadlines.length > 0}
+          <ul class="grouped widget-list">
+            {#each deadlines as deadline (deadline.id)}
+              <DeadlineRow {deadline} {actions} />
+            {/each}
+          </ul>
+        {:else}
+          <p class="mt-2 text-soft">Nothing due in the next 72 hours.</p>
+        {/if}
+      </section>
+
+      <div class="rise-children flex flex-col gap-4" style:--rise-delay="150ms">
+        <MensaCard />
+
+        {#if news}
+          <section class="widget card" aria-labelledby="news">
+            {@render eyebrow('news', 'bell', 'New since your last visit')}
+            {#if news.since}
+              <p class="mt-1 text-sm text-soft">
+                Last visit: {formatDateTime(news.since, clock.today)}
+              </p>
+            {/if}
+            {#if news.news.changes.length + news.news.deadlines.length > 0}
+              <ul class="grouped widget-list">
+                {#each news.news.deadlines as deadline (deadline.id)}
+                  <li class="grouped-row block space-y-0.5">
+                    <p class="text-xs font-semibold text-accent">New deadline</p>
+                    <p class="font-medium wrap-anywhere">
+                      <ExternalLink url={deadline.url} hint="opens Moodle in a new tab">
+                        {deadline.title}
+                      </ExternalLink>
+                    </p>
+                    <p class="text-sm wrap-anywhere text-soft">
+                      {moduleLabel(deadline.module)}
+                      {#if deadline.course_name}
+                        · <CourseLink courseKey={deadline.course_key}>
+                          {deadline.course_name}
+                        </CourseLink>
+                      {/if}
+                    </p>
+                    <p class="text-sm text-soft">
+                      Due {formatDateTime(deadline.due, clock.today)}
+                    </p>
+                  </li>
+                {/each}
+                {#each news.news.changes as change (change.id)}
+                  <ChangeItem {change} class="grouped-row" />
+                {/each}
+              </ul>
+            {:else if news.since}
+              <p class="mt-2 text-soft">Nothing new.</p>
+            {:else}
+              <p class="mt-2 text-soft">
+                This is your first visit. Changes from now on will be listed here.
+              </p>
+            {/if}
+          </section>
+        {/if}
       </div>
-      {#if deadlines.length > 0}
-        <ul class="grouped widget-list">
-          {#each deadlines as deadline (deadline.id)}
-            <DeadlineRow {deadline} {actions} />
-          {/each}
-        </ul>
-      {:else}
-        <p class="mt-2 text-soft">Nothing due in the next 72 hours.</p>
-      {/if}
-    </section>
-
-    <section
-      class="widget card rise lg:col-span-7"
-      style:--rise-delay="100ms"
-      aria-labelledby="schedule"
-    >
-      {@render eyebrow('schedule', 'calendar', 'Schedule')}
-      {#if data.today.length > 0}
-        <ul class="grouped widget-list">
-          {#each data.today as event (event.id)}<EventRow {event} />{/each}
-        </ul>
-      {:else}
-        <p class="mt-2 text-soft">Nothing scheduled today.</p>
-      {/if}
-    </section>
-
-    <div
-      class="widget-slot rise-children flex flex-col gap-4 lg:col-span-5"
-      style:--rise-delay="150ms"
-    >
-      <MensaCard />
-
-      {#if news}
-        <section class="widget card" aria-labelledby="news">
-          {@render eyebrow('news', 'bell', 'New since your last visit')}
-          {#if news.since}
-            <p class="mt-1 text-sm text-soft">
-              Last visit: {formatDateTime(news.since, clock.today)}
-            </p>
-          {/if}
-          {#if news.news.changes.length + news.news.deadlines.length > 0}
-            <ul class="widget-list divide-y divide-line">
-              {#each news.news.deadlines as deadline (deadline.id)}
-                <li class="space-y-0.5 px-5 py-2.5">
-                  <p class="text-xs font-semibold text-accent">New deadline</p>
-                  <p class="font-medium wrap-anywhere">
-                    <ExternalLink url={deadline.url} hint="opens Moodle in a new tab">
-                      {deadline.title}
-                    </ExternalLink>
-                  </p>
-                  <p class="text-sm wrap-anywhere text-soft">
-                    {moduleLabel(deadline.module)}
-                    {#if deadline.course_name}
-                      · <CourseLink courseKey={deadline.course_key}>
-                        {deadline.course_name}
-                      </CourseLink>
-                    {/if}
-                  </p>
-                  <p class="text-sm text-soft">
-                    Due {formatDateTime(deadline.due, clock.today)}
-                  </p>
-                </li>
-              {/each}
-              {#each news.news.changes as change (change.id)}<ChangeItem {change} />{/each}
-            </ul>
-          {:else if news.since}
-            <p class="mt-2 text-soft">Nothing new.</p>
-          {:else}
-            <p class="mt-2 text-soft">
-              This is your first visit. Changes from now on will be listed here.
-            </p>
-          {/if}
-        </section>
-      {/if}
     </div>
   </div>
 {:else if resource.pending || !resource.error}
@@ -240,10 +240,6 @@
 <PatchErrors {actions} {deadlines} />
 
 <style>
-  .widget-slot:not(.flex) > :global(.card) {
-    height: 100%;
-  }
-
   /* Lists run to the widget's edges, as in an inset grouped list. */
   .widget-list {
     margin: 0.375rem -1.25rem -1.125rem;

@@ -86,8 +86,8 @@
       </span>
     </label>
     {#if blocked}
-      <p class="flex gap-2 rounded-lg bg-warn-wash px-3 py-2 text-sm">
-        <span class="pt-0.5 text-warn"><Icon name="info" /></span>{blocked}
+      <p class="notice notice-warn">
+        <span class="notice-icon pt-0.5"><Icon name="info" /></span>{blocked}
       </p>
     {/if}
     {#if error}

@@ -132,8 +132,10 @@
       <h2 id="changes" class="section-label mb-2">Changes to this week</h2>
       <div class="card rise overflow-hidden" style:--rise-delay="50ms">
         {#if data.changes.length > 0}
-          <ul class="divide-y divide-line">
-            {#each data.changes as change (change.id)}<ChangeItem {change} />{/each}
+          <ul class="grouped">
+            {#each data.changes as change (change.id)}
+              <ChangeItem {change} class="grouped-row" />
+            {/each}
           </ul>
         {:else}
           <p class="px-4 py-3 text-soft">No recent changes.</p>

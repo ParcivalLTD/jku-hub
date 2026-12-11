@@ -71,7 +71,7 @@
     {/if}
     <div role="status">
       {#if connectors.notice}
-        <p class="rounded-lg bg-accent-wash px-3 py-2 text-sm">{connectors.notice}</p>
+        <p class="notice notice-accent">{connectors.notice}</p>
       {/if}
     </div>
 
