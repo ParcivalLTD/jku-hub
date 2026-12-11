@@ -36,15 +36,17 @@ describe('isSavedApi', () => {
     '/api/feed',
     '/api/notifications/test',
     '/api/notifications',
-    '/api/ai/weekly-plan',
-    '/api/ai',
+    '/api/chat',
+    '/api/chat/threads',
+    '/api/chat/threads/7',
+    '/api/%63hat/threads',
   ])('never keeps the secret or one-off answer of GET %s', (path) => {
     expect(isSavedApi('GET', url(path), ORIGIN)).toBe(false);
   });
 
   it('still keeps paths that merely begin like them', () => {
     expect(isSavedApi('GET', url('/api/settingsx'), ORIGIN)).toBe(true);
-    expect(isSavedApi('GET', url('/api/aid'), ORIGIN)).toBe(true);
+    expect(isSavedApi('GET', url('/api/chats'), ORIGIN)).toBe(true);
     expect(isSavedApi('GET', url('/api/filesystem'), ORIGIN)).toBe(true);
   });
 

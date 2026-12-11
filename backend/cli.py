@@ -6,11 +6,14 @@ import argparse
 import getpass
 import logging
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import anthropic
 from sqlmodel import Session
 
+from backend.ai.key import delete_api_key, make_client, set_api_key
 from backend.auth.engine import PASSWORD_KEY, USERNAME_KEY, AuthEngine, LoginFailed
 from backend.auth.session import AutoLoginGuard, SessionStore
 from backend.connectors import feeds
@@ -87,6 +90,43 @@ def cmd_set_ntfy_token(_: argparse.Namespace) -> None:
     else:
         delete_credential(TOKEN_KEY)
         print("Removed the ntfy token.")
+
+
+# tests replace this with a client on a mock transport
+anthropic_client: Callable[[str], anthropic.Anthropic] = make_client
+
+
+def cmd_set_anthropic_key(_: argparse.Namespace) -> None:
+    """Store the key only after Anthropic accepted it for the configured chat model."""
+    key = getpass.getpass("Anthropic API key (not shown): ").strip()
+    if not key:
+        raise SystemExit("empty input")
+    if not (key.isascii() and key.isprintable()) or " " in key:
+        raise SystemExit("that is not an Anthropic API key; nothing was stored")
+    model = Settings().chat_model
+    try:
+        with anthropic_client(key) as client:
+            client.with_options(timeout=30.0).models.retrieve(model)
+    except anthropic.AuthenticationError:
+        raise SystemExit("Anthropic rejected this key; nothing was stored") from None
+    except (anthropic.NotFoundError, anthropic.PermissionDeniedError):
+        raise SystemExit(
+            f"the key works, but the model {model} is not available to it "
+            "(JKU_HUB_CHAT_MODEL picks another); nothing was stored"
+        ) from None
+    except anthropic.APIStatusError as exc:
+        raise SystemExit(
+            f"Anthropic answered with HTTP {exc.status_code}; try again later. Nothing was stored"
+        ) from None
+    except anthropic.APIConnectionError:
+        raise SystemExit("cannot reach api.anthropic.com; nothing was stored") from None
+    set_api_key(key)
+    print(f"Anthropic API key stored (checked with the model {model}).")
+
+
+def cmd_delete_anthropic_key(_: argparse.Namespace) -> None:
+    delete_api_key()
+    print("Removed the Anthropic API key (if one was stored).")
 
 
 def cmd_forget_credentials(_: argparse.Namespace) -> None:
@@ -231,7 +271,7 @@ def cmd_serve(_: argparse.Namespace) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    for name in ("httpx", "httpcore", "apscheduler"):
+    for name in ("httpx", "httpx2", "httpcore", "anthropic", "apscheduler"):
         logging.getLogger(name).setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(prog="jku-hub")
     sub = parser.add_subparsers(required=True)
@@ -240,6 +280,8 @@ def main() -> None:
         ("set-credentials", cmd_set_credentials, "store the JKU login in the OS keyring"),
         ("forget-credentials", cmd_forget_credentials, "remove the JKU login and session"),
         ("set-ntfy-token", cmd_set_ntfy_token, "store an ntfy access token in the OS keyring"),
+        ("set-anthropic-key", cmd_set_anthropic_key, "check and store an Anthropic API key"),
+        ("delete-anthropic-key", cmd_delete_anthropic_key, "remove the Anthropic API key"),
         ("discover-feeds", cmd_discover_feeds, "find the KUSSS and Moodle calendar links"),
         ("serve", cmd_serve, "run the app"),
         ("new-master-key", cmd_new_master_key, "print a new key for a server's key file"),

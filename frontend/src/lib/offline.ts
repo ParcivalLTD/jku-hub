@@ -20,14 +20,15 @@ const NEVER_SAVED = new Set(['/api/session', '/api/health', '/api/search', '/api
 
 /**
  * Never kept either, with everything below them: the settings hold the calendar feed's secret
- * link, and the feed, notification and AI answers are secrets or one-off results. The answers
+ * link, the feed and notification answers are secrets or one-off results, and chat answers are
+ * private conversations that must never outlive the session. The answers
  * about Moodle file downloads describe a job that is running now, and folders on this computer.
  */
 const NEVER_SAVED_TREES = [
   '/api/settings',
   '/api/feed',
   '/api/notifications',
-  '/api/ai',
+  '/api/chat',
   '/api/files',
 ];
 

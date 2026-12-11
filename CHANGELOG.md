@@ -1,5 +1,18 @@
 # Changelog
 
+## AI-first remake (2026-12-11; not yet tried by the owner)
+
+- The home page is a chat with Claude (Anthropic API, your own key: `jku-hub set-anthropic-key`).
+  Claude reads your JKU Hub data through read-only tools and answers; it cannot change anything.
+  Answers stream in; Stop, Try again and copy; conversations are kept locally and listed in the
+  sidebar. Off until a key is stored; what is sent to Anthropic is listed in the README.
+- New layout: a sidebar with the pages, recent chats and the sources panel; a drawer on phones;
+  Today moved to `/today` (`g t`), Ask is `/` (`g a`); a calmer palette in light and dark.
+- *Settings* → *Assistant*: status, model and this month's usage.
+- Removed: the local-AI "Plan my week" (Ollama) and the `JKU_HUB_AI*` settings; ask "Plan my week"
+  in the chat instead.
+- Database version 5 (conversations and monthly usage), with a backup first.
+
 ## Deployment (2026-12-04; not yet deployed)
 
 - Runs on your own server from the `Dockerfile` (Coolify guide: docs/deploy.md). Server mode:

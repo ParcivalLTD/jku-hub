@@ -449,26 +449,10 @@ export interface NotificationSettings {
   refused: string | null;
 }
 
-export interface AiSettings {
-  enabled: boolean;
-  model: string | null;
-  /** null: not checked (AI is off). */
-  reachable: boolean | null;
-}
-
 export interface Settings {
   feed: FeedSettings;
   notifications: NotificationSettings;
-  ai: AiSettings;
   moodle_content: boolean;
-}
-
-export interface WeeklyPlan {
-  /** Plain text from a local model: never rendered as HTML or Markdown. */
-  text: string;
-  model: string;
-  generated_at: string;
-  week_start: string;
 }
 
 // -- Moodle file downloads (per course, only on request) ----------------------------------------
@@ -524,4 +508,59 @@ export interface CourseFilesResponse {
   job: DownloadJob | null;
   /** Course key of a download running for another course. */
   busy_with: string | null;
+}
+
+// -- Chat with Claude ---------------------------------------------------------------------------
+
+export interface ChatUsage {
+  answers: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+}
+
+export interface ChatStatus {
+  enabled: boolean;
+  model: string;
+  /** What is missing before the chat can answer, e.g. the API key; null when it is set up. */
+  setup: string | null;
+  usage_month: ChatUsage;
+}
+
+export interface ChatThreadInfo {
+  id: number;
+  title: string;
+  updated_at: string;
+}
+
+export type ChatTurn =
+  | { role: 'user'; text: string; at: string }
+  | { role: 'assistant'; text: string; tools: string[]; notice: string | null; at: string };
+
+/** A question may have no answer after it: it failed or was stopped. */
+export interface ChatThread {
+  id: number;
+  title: string;
+  turns: ChatTurn[];
+}
+
+/** One line of the answer stream of POST /api/chat/ask. */
+export type ChatEvent =
+  /** Always first. */
+  | { type: 'thread'; id: number; title: string }
+  | { type: 'tool'; label: string }
+  /** Appended in order. */
+  | { type: 'text'; text: string }
+  | { type: 'notice'; text: string }
+  /** The question, and a partial answer, stay saved on the server. */
+  | { type: 'error'; message: string }
+  /** Always last, also after an error. */
+  | { type: 'done' };
+
+export interface AskBody {
+  /** null or missing: a new thread. */
+  thread_id?: number | null;
+  /** 1 to 4000 characters. */
+  question: string;
 }

@@ -66,6 +66,7 @@ Optional features (README, "Optional features") use the same variables as on the
    | `jku-hub set-ui-password` | password for the web page: use a long one, the page is on the internet |
    | `jku-hub set-credentials` | your JKU login, stored encrypted in `/data` with the key file |
    | `jku-hub login` | logs in to JKU in the background (about a minute) |
+   | `jku-hub set-anthropic-key` | optional: your Anthropic API key for the chat, checked with Anthropic and stored encrypted in `/data` |
 
 3. Open `https://hub.example.com` and log in. The first syncs start on their own.
 
@@ -85,8 +86,9 @@ is upgraded when needed, with a backup next to it in `/data` first.
   JKU sees logins and requests from your server's address instead of your laptop's.
 - **Moodle files** are saved on the server in `/data/Uni/<term>/<course>` (inside the volume), not
   on your laptop. Getting them from the web page is not built yet.
-- **Local AI**: there is no Ollama inside the container. Leave it off, or point `JKU_HUB_AI_URL` at
-  your own Ollama and set `JKU_HUB_AI_ALLOW_REMOTE=true`.
+- **Chat with Claude**: off until you run `jku-hub set-anthropic-key` in the terminal. The server
+  then talks to `api.anthropic.com` as well as JKU; what is sent is listed in the README. The old
+  `JKU_HUB_AI*` variables are ignored and can be removed.
 - **Phone and calendar app**: work now, over HTTPS. Install the page as an app from the phone's
   browser; the calendar feed link from *Settings* can be added to any calendar app.
 - The server starts with an empty database and fills it with its own syncs; nothing is copied

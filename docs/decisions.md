@@ -58,7 +58,7 @@ Open owner decisions: see `docs/feasibility.md` §7.
 - Consequence: what Claude sees in the data folder is not evidence about the owner's installation.
   Open: move the data folder out of `AppData` (owner's decision, it moves live data).
 
-## Local AI only (2026-12-04)
+## Local AI only (2026-12-04; replaced on 2026-12-05 by "AI-first", below)
 
 "Plan my week" sends course titles, times and deadlines to a model. It may only be a model the
 owner runs: Ollama on this machine by default (`JKU_HUB_AI_ALLOW_REMOTE=true` for the owner's own
@@ -89,4 +89,31 @@ never from an environment variable. There is no window for a login by hand, so "
 again" and `jku-hub login` log in in the background with the stored login: because the owner asked,
 an earlier failed automatic attempt does not block it, but it is one attempt and a failure blocks
 automatic logins again. Moodle files are saved in the server's volume.
+
+## AI-first: a chat with Claude, the owner's own key (2026-12-05)
+
+The owner asked for an AI-first remake and chose: the chat as the home screen; Claude through
+Anthropic's API with the owner's own key (not a local model); read and answer only; a new design,
+SvelteKit kept.
+
+This is an exception to ground rule 1 that the owner made knowingly, for the chat only. What goes
+to Anthropic: the questions, the conversation so far, and the JKU Hub data the model asks for
+through its read-only tools (timetable, deadlines, exams, grades, courses, changes, Mensa, study
+plan, study time, rooms, sync status). What never goes there: the JKU username and password, JKU
+sessions and cookies, the UI password, the calendar feed link, the ntfy token, downloaded files.
+It is off until the owner stores a key (`jku-hub set-anthropic-key`), which is kept like the JKU
+login (keyring, or encrypted with the key file on a server) and never in an environment variable.
+The page says at the input that questions go to Anthropic. Nothing else in JKU Hub calls Anthropic.
+
+The model's tools call the app's own read endpoints in-process, so it sees exactly what the pages
+show, and there is no tool that changes anything. Titles and texts from JKU are data, never
+instructions. Answers are rendered as text with a small Markdown subset (no HTML, no images; links
+only to JKU sites), and the page's CSP blocks every other origin. Model `claude-opus-5-5` by
+default (`JKU_HUB_CHAT_MODEL`), at most 8 tool rounds per question, one question at a time; if
+Anthropic's safety check declines a question, the API retries it on its recommended fallback model.
+Conversations are stored in the local database and can be deleted there; what was sent is subject
+to Anthropic's API terms.
+
+This replaces the Ollama "Plan my week" (section "Local AI only"): "Plan my week" is now a question
+in the chat. The `JKU_HUB_AI*` settings are no longer read.
 

@@ -16,11 +16,14 @@
 //   {"failMensa": true} {"noMenu": true} {"oldMenu": true} {"failRooms": true} {"failLookup": true}
 //   {"failPlanner": true} {"failPlan": true} {"failInfo": true} {"failTimer": true}
 //   {"failTimerAction": true} {"timerRunning": true} {"longSession": true}
-// Milestone 3, part 2 (settings, calendar feed, ntfy, local AI; the switches are listed in
-// mock-settings.mjs), e.g. {"feedOff": true} {"notify": "refused"} {"ai": "unreachable"}
+// Milestone 3, part 2 (settings, calendar feed, ntfy; the switches are listed in
+// mock-settings.mjs), e.g. {"feedOff": true} {"notify": "refused"}
 //   GET /feed/<secret>.ics answers without a login, like the real calendar feed.
 // Moodle file downloads (data and switches in mock-files.mjs), e.g. {"files": "running"}
 //   {"files": "failed"} {"files": "busy"} {"files": "none"} {"failDownload": 409}
+// Chat with Claude (canned answers and switches in mock-chat.mjs), e.g. {"chat": "no-key"}
+//   {"chat": "busy"} {"chat": "stream-error"} {"chat": "refusal"} {"chat": "cut-off"}
+//   {"chat": "malformed"} {"chat": "slow"} {"chat": null}
 //   {"down": true}   every request except /__mock is cut off, like a backend that is not running
 //   {"serve": "<folder>"}   with --serve: serve another build from now on (a new version)
 
@@ -28,6 +31,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createCampus, Failure, lookupRoom, mensa, rooms } from './mock-campus.mjs';
+import { createChat, STREAMED } from './mock-chat.mjs';
 import { createFiles } from './mock-files.mjs';
 import { createSettings } from './mock-settings.mjs';
 import { createStudy, KNOWN_LVAS, search, termOf } from './mock-study.mjs';
@@ -296,8 +300,9 @@ function reset() {
   campus.setTitles((key) => study.courses.find((c) => c.key === key)?.title ?? null);
   state = {
     campus,
-    settings: createSettings({ now, iso, dayOf, mondayOf }),
+    settings: createSettings({ now, iso }),
     files: createFiles({ now, iso, study }),
+    chat: createChat({ now, iso }),
     events: [...events, ...study.extraEvents],
     deadlines,
     study,
@@ -603,6 +608,7 @@ function setFlags(flags) {
   if (flags.longSession) state.campus.runFor(13 * 60);
   state.settings.setFlags(flags);
   state.files.setFlags(flags);
+  state.chat.setFlags(flags);
   Object.assign(state.flags, flags);
   return state.flags;
 }
@@ -659,6 +665,8 @@ function route(method, url, body, request, response) {
     if (page) return state.campus.courseInfo(state.flags, Number(page));
     if (pathname === '/api/timer') return state.campus.timer(state.flags);
     if (pathname === '/api/settings') return state.settings.settings(state.flags);
+    if (pathname === '/api/chat') return state.chat.status(state.flags);
+    if (pathname === '/api/chat/threads') return state.chat.threads();
   }
   if (method === 'POST') {
     if (pathname === '/api/logout') {
@@ -678,11 +686,14 @@ function route(method, url, body, request, response) {
     if (pathname === '/api/feed/rotate') return state.settings.rotate(state.flags);
     if (pathname === '/api/feed/disable') return state.settings.disable(state.flags);
     if (pathname === '/api/notifications/test') return state.settings.test(state.flags);
-    if (pathname === '/api/ai/weekly-plan') return state.settings.weeklyPlan(state.flags, body);
     const download = /^\/api\/courses\/([^/]+)\/files$/.exec(pathname)?.[1];
     if (download) return state.files.start(state.flags, decodeURIComponent(download), body);
     if (pathname === '/api/files/stop') return state.files.stop(state.flags);
+    if (pathname === '/api/chat/ask') return state.chat.ask(state.flags, body, response);
   }
+  const thread = /^\/api\/chat\/threads\/(\d+)$/.exec(pathname)?.[1];
+  if (method === 'GET' && thread) return state.chat.thread(Number(thread));
+  if (method === 'DELETE' && thread) return state.chat.remove(Number(thread));
   const item = /^\/api\/planner\/items\/(\d+)$/.exec(pathname)?.[1];
   if (method === 'PATCH' && item) return state.campus.move(state.flags, Number(item), body);
   if (method === 'DELETE' && item) return state.campus.unplan(state.flags, Number(item));
@@ -779,6 +790,7 @@ createServer((request, response) => {
       if (latency > 0 && url.pathname !== '/__mock')
         await new Promise((r) => setTimeout(r, latency));
       const result = await route(method, url, text ? JSON.parse(text) : {}, request, response);
+      if (result === STREAMED) return;
       if (result === null) return send(response, 204);
       if (Array.isArray(result) && typeof result[0] === 'number') {
         return send(response, result[0], result[1]);

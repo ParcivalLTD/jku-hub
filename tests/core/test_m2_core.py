@@ -25,7 +25,7 @@ from backend.connectors.base import (
 from backend.core.db import make_engine
 from backend.core.diff import Differ, SuspiciousSnapshot
 from backend.core.migrate import MigrationError, migrate
-from backend.core.models import Change, Deadline, Grade, StoredFact
+from backend.core.models import Change, ChatMessage, ChatThread, Deadline, Grade, StoredFact
 
 NOW = datetime(2030, 10, 7, 8, 0, tzinfo=UTC)
 
@@ -92,6 +92,68 @@ def test_newer_database_is_refused(tmp_path: Path) -> None:
     db = v1(tmp_path / "d.sqlite3", "UPDATE appstate SET value='99' WHERE key='schema_version';")
     with pytest.raises(MigrationError, match="newer"):
         migrate(db)
+
+
+def test_v4_to_v5_adds_the_chat_tables_and_keeps_the_data(tmp_path: Path) -> None:
+    db = tmp_path / "jku-hub.sqlite3"
+    engine = make_engine(db)
+    with Session(engine) as s:
+        s.add(
+            Deadline(
+                source="moodle",
+                source_id="5",
+                first_seen_at=NOW,
+                updated_at=NOW,
+                content_hash="h",
+                title="Mine",
+                due=NOW,
+                done=True,
+            )
+        )
+        s.commit()
+    engine.dispose()
+    with closing(sqlite3.connect(db)) as c:  # make it look like a version 4 database
+        c.execute("DROP TABLE chatmessage")
+        c.execute("DROP TABLE chatthread")
+        c.execute("UPDATE appstate SET value='4' WHERE key='schema_version'")
+        c.commit()
+
+    engine = make_engine(db)
+    with Session(engine) as s:
+        assert s.exec(select(Deadline)).one().done is True
+        assert s.exec(select(ChatThread)).all() == []
+        assert s.exec(select(ChatMessage)).all() == []
+        thread = ChatThread(title="Week", created_at=NOW, updated_at=NOW)
+        s.add(thread)
+        s.flush()
+        assert thread.id is not None
+        s.add(
+            ChatMessage(
+                thread_id=thread.id,
+                role="user",
+                kind="question",
+                content="[]",
+                text="Hi",
+                created_at=NOW,
+            )
+        )
+        s.commit()
+        s.delete(thread)  # the database removes the thread's messages with it
+        s.commit()
+        assert s.exec(select(ChatMessage)).all() == []
+    engine.dispose()
+    (backup,) = tmp_path.glob("*.v4-*.bak.sqlite3")
+    with closing(sqlite3.connect(backup)) as c:
+        assert c.execute("SELECT value FROM appstate WHERE key='schema_version'").fetchone() == (
+            "4",
+        )
+        assert c.execute("SELECT done FROM deadline").fetchone() == (1,)
+    with closing(sqlite3.connect(db)) as c:
+        assert c.execute("SELECT value FROM appstate WHERE key='schema_version'").fetchone() == (
+            "5",
+        )
+    assert migrate(db) == []  # second start: nothing to do, no second backup
+    assert len(list(tmp_path.glob("*.bak.sqlite3"))) == 1
 
 
 @pytest.fixture

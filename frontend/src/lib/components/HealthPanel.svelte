@@ -53,7 +53,7 @@
   {/if}
 {/snippet}
 
-<Dialog {open} title="Sources" placement="side" {onclose} {footer}>
+<Dialog {open} title="Sources" {onclose} {footer}>
   <div class="space-y-3">
     {#if resource.error}
       <ErrorNotice

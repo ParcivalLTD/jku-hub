@@ -40,7 +40,11 @@ def _v3_to_v4(c: sqlite3.Connection) -> None:
     """Only a new table (downloaded Moodle files); it is created at start-up."""
 
 
-STEPS = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4}
+def _v4_to_v5(c: sqlite3.Connection) -> None:
+    """Only new tables (chat threads, their messages, monthly usage); created at start-up."""
+
+
+STEPS = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4, 4: _v4_to_v5}
 
 
 def migrate(path: Path) -> list[int]:

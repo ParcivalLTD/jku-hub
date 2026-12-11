@@ -243,17 +243,15 @@ session; a session counts for the day it started. A course listed in several mod
 each listing but counted once. `422` for a term outside `terms` or for too long text (`q` 60, `title` 300,
 `note` 200 characters). Mensa has no menu date: `as_of` is when it was fetched.
 
-## Milestone 3, part 2: calendar feed, notifications, AI, settings
+## Milestone 3, part 2: calendar feed, notifications, settings
 
 ```ts
 type Settings = {
   feed: { enabled: boolean; path: string | null };      // e.g. "/feed/<secret>.ics"; null when disabled
   notifications: { configured: boolean; target: string | null;   // "ntfy.example.org/jkuhub-…" (never a token)
                    details: boolean; last_sent_at: string | null; last_error: string | null; refused: string | null };
-  ai: { enabled: boolean; model: string | null; reachable: boolean | null };   // null: not checked (disabled)
   moodle_content: boolean;
 };
-type WeeklyPlan = { text: string; model: string; generated_at: string; week_start: string };
 ```
 
 | Method + path | Body | Response |
@@ -263,10 +261,63 @@ type WeeklyPlan = { text: string; model: string; generated_at: string; week_star
 | `POST /api/feed/disable` | `{}` | `204` |
 | `GET /feed/{secret}.ics` | – | **no UI login** (calendar apps cannot log in): `text/calendar` with classes (cancelled ones as `STATUS:CANCELLED` while they are recent), exams, open Moodle deadlines, Zoom meetings and registration periods; `404` for any other secret |
 | `POST /api/notifications/test` | `{}` | `204` sent; `409` not configured; `502 { detail }` the ntfy server refused or is unreachable |
-| `POST /api/ai/weekly-plan` | `{ week_start?: YYYY-MM-DD }` | `WeeklyPlan`; `409` AI is off; `503` the local model is unreachable. Uses only a model on this machine |
 
 Everything in this section is off until switched on, and none of it sends anything to JKU.
 The feed link is a secret: anyone who has it can read the calendar. Rotating it is the way to revoke it.
+
+## Chat (the assistant)
+
+Claude answers questions about the owner's data through Anthropic's API, with the owner's own key
+(`jku-hub set-anthropic-key`; docs/decisions.md, "AI-first"). Off until a key is stored. The model
+can only **read** JKU Hub's data, through tools that return what the pages show (today, week,
+deadlines, exams, grades, study progress, courses, a course, what's new, search, Mensa, study plan,
+study time, rooms, sync status). It cannot change anything, at JKU or in JKU Hub.
+
+```ts
+type ChatStatus = {
+  enabled: boolean;            // an Anthropic API key is stored
+  model: string;               // e.g. "claude-opus-5-5" (JKU_HUB_CHAT_MODEL)
+  setup: string | null;        // when not enabled: what to do, e.g. "Run jku-hub set-anthropic-key …"
+  usage_month: {               // this calendar month (Europe/Vienna), all threads, also deleted ones
+    answers: number; input_tokens: number; output_tokens: number;
+    cache_read_tokens: number; cache_write_tokens: number;
+  };
+};
+type ChatThreadInfo = { id: number; title: string; updated_at: string };
+type ChatTurn =
+  | { role: "user"; text: string; at: string }
+  | { role: "assistant"; text: string;         // Markdown subset: paragraphs, lists, **bold**, *italic*, `code`, headings, links
+      tools: string[];                         // tool labels in the order first used, e.g. ["Deadlines", "Exams"]
+      notice: string | null;                   // e.g. "The answer was cut off." / "Claude declined to answer this."
+      at: string };
+type ChatThread = { id: number; title: string; turns: ChatTurn[] };   // a question may have no answer (failed or stopped)
+
+// POST /api/chat/ask answers with one JSON object per line (application/x-ndjson):
+type ChatEvent =
+  | { type: "thread"; id: number; title: string }   // always the first line (a new thread is created when thread_id is null)
+  | { type: "tool"; label: string }                 // the model reads data, e.g. "Deadlines"
+  | { type: "text"; text: string }                  // the next piece of the answer; append in order
+  | { type: "notice"; text: string }                // shown under the answer, e.g. cut off or declined
+  | { type: "error"; message: string }              // the answer failed; the question stays saved, the partial answer does not
+  | { type: "done" };                               // always the last line, also after an error
+```
+
+| Method + path | Body | Response |
+|---|---|---|
+| `GET /api/chat` | – | `ChatStatus` |
+| `GET /api/chat/threads` | – | `ChatThreadInfo[]`, most recently used first, at most 100 |
+| `GET /api/chat/threads/{id}` | – | `ChatThread`; `404` |
+| `DELETE /api/chat/threads/{id}` | `{}` | `204`; `404` |
+| `POST /api/chat/ask` | `{ thread_id?: number \| null; question: string }` (1–4000 characters) | `200` stream of `ChatEvent` lines; `409 { detail }` no key stored, or another question is still being answered; `404` no such thread; `422` empty or too long |
+
+Tool labels: `Today`, `Week`, `Deadlines`, `Exams`, `Grades`, `Study progress`, `Courses`, `Course`,
+`What's new`, `Search`, `Mensa`, `Study plan`, `Study time`, `Rooms`, `Sync status`.
+Text pieces of separate answer blocks (before and after the model read data) arrive joined by a
+blank line, exactly as `ChatTurn.text` stores them. Closing the stream (a Stop button) stops the
+answer: what Claude was still writing is not saved, the question is. At most 8 rounds of reading
+data per question; the last round must answer. A question without a finished answer (stopped, failed, or an empty
+refusal) stays in the thread but is not sent to Claude again with later questions. Usage is counted
+per calendar month (Europe/Vienna) in its own table, so deleting a conversation keeps its usage.
 
 ## Moodle file downloads (per course, only on request)
 

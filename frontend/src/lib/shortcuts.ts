@@ -1,4 +1,5 @@
 export type GoTarget =
+  | 'ask'
   | 'today'
   | 'week'
   | 'deadlines'
@@ -14,6 +15,7 @@ export type GoTarget =
 export type ShortcutAction = GoTarget | 'search' | 'help';
 
 export const SHORTCUTS: readonly { keys: readonly string[]; label: string }[] = [
+  { keys: ['g', 'a'], label: 'Go to Ask' },
   { keys: ['g', 't'], label: 'Go to Today' },
   { keys: ['g', 'w'], label: 'Go to Week' },
   { keys: ['g', 'd'], label: 'Go to Deadlines' },
@@ -32,6 +34,7 @@ export const SHORTCUTS: readonly { keys: readonly string[]; label: string }[] = 
 ];
 
 const GO_TARGETS = new Map<string, GoTarget>([
+  ['a', 'ask'],
   ['t', 'today'],
   ['w', 'week'],
   ['d', 'deadlines'],

@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import { onMount, tick } from 'svelte';
   import { api, ApiError, errorMessage, isSilent } from '#lib/api/client.ts';
-  import type { Settings } from '#lib/api/types.ts';
+  import type { ChatStatus, Settings } from '#lib/api/types.ts';
+  import AssistantDataNote from '#lib/components/AssistantDataNote.svelte';
+  import CopyButton from '#lib/components/CopyButton.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import ErrorNotice from '#lib/components/ErrorNotice.svelte';
   import Icon, { type IconName } from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import {
-    aiState,
     feedLink,
     isLoopback,
     notificationState,
@@ -25,7 +25,14 @@
   const resource = new Resource<Settings>();
   const data = $derived(resource.data);
 
+  // The assistant's state comes from its own endpoint and fails on its own.
+  const assistant = new Resource<ChatStatus>();
+  const loadAssistant = (): Promise<unknown> => assistant.load((signal) => api.chatStatus(signal));
+  // English like the rest of the page: 245,889, not 245.889 with a German browser.
+  const numbers = new Intl.NumberFormat('en-GB');
+
   function load(): Promise<unknown> {
+    void loadAssistant();
     return resource.load((signal) => api.settings(signal));
   }
 
@@ -158,7 +165,10 @@
   );
   onMount(() => {
     void load();
-    return () => resource.cancel();
+    return () => {
+      resource.cancel();
+      assistant.cancel();
+    };
   });
 </script>
 
@@ -189,6 +199,13 @@
   <code class="rounded bg-sunken px-1 font-mono text-[0.85em] wrap-anywhere">{text}</code>
 {/snippet}
 
+{#snippet command(text: string)}
+  <div class="flex flex-wrap items-center gap-2">
+    <code class="rounded bg-sunken px-2 py-1 font-mono text-[0.85em] wrap-anywhere">{text}</code>
+    <CopyButton {text} what="the command" />
+  </div>
+{/snippet}
+
 <div class="mb-3">
   <h1 class="text-xl font-semibold">Settings</h1>
   <p class="text-soft">
@@ -216,7 +233,6 @@
 
 {#if data}
   {@const n = data.notifications}
-  {@const ai = data.ai}
   <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <div class="space-y-4">
       <!-- Calendar feed -------------------------------------------------------------------->
@@ -433,37 +449,74 @@
         </div>
       </section>
 
-      <!-- AI --------------------------------------------------------------------------------->
-      <section aria-labelledby="ai" class="card">
-        {@render heading('ai', 'AI (local)', aiState(ai))}
-        <div class="space-y-3 px-4 py-3">
-          {#if ai.enabled}
+      <!-- Assistant ------------------------------------------------------------------------>
+      <section aria-labelledby="assistant" class="card">
+        {#if assistant.data}
+          {@const a = assistant.data}
+          {@const u = a.usage_month}
+          {@render heading('assistant', 'Assistant', onOff(a.enabled))}
+          <div class="space-y-3 px-4 py-3">
+            {#if assistant.error}
+              <ErrorNotice
+                title="Could not refresh."
+                message={assistant.error}
+                onretry={loadAssistant}
+                busy={assistant.pending}
+              />
+            {/if}
+            <p>
+              {a.enabled
+                ? 'On: Claude answers questions on the Ask page.'
+                : 'Off until an Anthropic API key is set.'}
+            </p>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
               <dt class="text-faint">Model</dt>
-              <dd class="font-mono text-[0.85em] wrap-anywhere">{ai.model ?? 'Not named'}</dd>
-              <dt class="text-faint">Reachable</dt>
-              <dd>
-                {#if ai.reachable === true}
-                  Yes
-                {:else if ai.reachable === false}
-                  <span class="font-medium text-bad">No.</span> Is the local model running?
-                {:else}
-                  Not checked yet
-                {/if}
+              <dd class="font-mono text-[0.85em] wrap-anywhere">{a.model}</dd>
+              <dt class="text-faint">This month</dt>
+              <dd class="tabular-nums">
+                {numbers.format(u.answers)}
+                {u.answers === 1 ? 'answer' : 'answers'}
+              </dd>
+              <dt class="text-faint">Tokens</dt>
+              <dd class="tabular-nums">
+                {numbers.format(u.input_tokens)} in · {numbers.format(u.output_tokens)} out
+              </dd>
+              <dt class="text-faint">Cache</dt>
+              <dd class="tabular-nums">
+                {numbers.format(u.cache_read_tokens)} read · {numbers.format(u.cache_write_tokens)} written
               </dd>
             </dl>
-            <p>
-              “Plan my week” is on the <a class="link" href={resolve('/(app)')}>Today</a> page.
-            </p>
+            <div class="space-y-1.5 text-sm">
+              <p class="text-soft">
+                Set the key on the machine running JKU Hub (or in the server’s terminal):
+              </p>
+              {@render command('jku-hub set-anthropic-key')}
+              <p class="text-soft">Remove it:</p>
+              {@render command('jku-hub delete-anthropic-key')}
+              <p class="text-soft">
+                The model is set in JKU Hub’s configuration: {@render config('JKU_HUB_CHAT_MODEL')},
+                then restart JKU Hub.
+              </p>
+            </div>
+            <AssistantDataNote />
+          </div>
+        {:else}
+          <div class="border-b border-line px-4 py-2.5">
+            <h2 id="assistant" class="font-semibold">Assistant</h2>
+          </div>
+          {#if assistant.error}
+            <div class="p-3">
+              <ErrorNotice
+                title="Could not load the assistant’s state."
+                message={assistant.error}
+                onretry={loadAssistant}
+                busy={assistant.pending}
+              />
+            </div>
           {:else}
-            <p>Off.</p>
+            <Skeleton lines={4} label="Loading the assistant’s state…" />
           {/if}
-          <p class="text-sm text-soft">
-            Uses only a model on the computer running JKU Hub, never an online service. Set in JKU
-            Hub’s configuration: {@render config('JKU_HUB_AI=true')} or {@render config('false')},
-            and the model with {@render config('JKU_HUB_AI_MODEL')}. Restart JKU Hub after a change.
-          </p>
-        </div>
+        {/if}
       </section>
     </div>
   </div>

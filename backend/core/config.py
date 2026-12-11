@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,8 +31,7 @@ class Settings(BaseSettings):
     ntfy_allow_public: bool = False  # the public ntfy.sh is a third party: refused by default
     # Moodle files, saved only by a per-course download the owner confirms: <files_dir>/<term>/<course>
     files_dir: Path = Path.home() / "Uni"
-    # Local AI (Ollama). Off by default; only this machine unless ai_allow_remote is set.
-    ai: bool = False
-    ai_url: str = "http://127.0.0.1:11434"
-    ai_model: str | None = None
-    ai_allow_remote: bool = False
+    # The chat assistant (docs/decisions.md "AI-first"): Claude through Anthropic's API. The API key
+    # is stored with set-anthropic-key (keyring or encrypted file), never in an environment variable.
+    chat_model: str = "claude-opus-5-5"
+    chat_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"

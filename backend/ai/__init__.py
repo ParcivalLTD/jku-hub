@@ -1,1 +1,1 @@
-"""Optional local AI layer (Ollama on this machine). Off unless JKU_HUB_AI=true."""
+"""The chat assistant: Claude through Anthropic's API with the owner's own key."""
